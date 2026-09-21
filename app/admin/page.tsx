@@ -4,10 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import {
   ArrowRight,
   BookOpen,
-  CheckCircle2,
   ClipboardList,
   FileText,
   GraduationCap,
+  Star,
   Users,
 } from "lucide-react";
 
@@ -92,7 +92,8 @@ export default async function AdminPage() {
   const blueprintList: Blueprint[] = blueprints || [];
 
   const completedAssessments = assessmentList.filter(
-    (assessment) => assessment.status === "submitted" || assessment.status === "complete"
+    (assessment) =>
+      assessment.status === "submitted" || assessment.status === "complete"
   ).length;
 
   const completedBlueprints = blueprintList.filter(
@@ -117,7 +118,6 @@ export default async function AdminPage() {
 
   return (
     <main className="min-h-screen bg-[#f8f4ec] text-[#24352d]">
-      {/* Admin Header */}
       <header className="border-b border-[#ddd5c8] bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
           <div>
@@ -141,7 +141,6 @@ export default async function AdminPage() {
       </header>
 
       <section className="mx-auto max-w-7xl px-6 py-10">
-        {/* Welcome Section */}
         <div className="mb-10">
           <p className="mb-2 text-sm font-semibold uppercase tracking-[0.18em] text-[#8a6a45]">
             Overview
@@ -150,11 +149,10 @@ export default async function AdminPage() {
             Welcome back, {displayName}.
           </h2>
           <p className="mt-2 max-w-2xl text-base text-[#59655e]">
-            Manage homeschool families, complete student assessments, build blueprints, and publish journal articles.
+            Manage homeschool families, complete student assessments, build blueprints, publish journal articles, and curate Amazon Finds.
           </p>
         </div>
 
-        {/* Top Stat Cards */}
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <AdminStat
             icon={<Users size={22} />}
@@ -178,9 +176,7 @@ export default async function AdminPage() {
           />
         </div>
 
-        {/* Quick Access Action Cards */}
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
-          {/* Bria's Corner / Journal Manager */}
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
           <Link
             href="/admin/journal"
             className="group rounded-2xl border border-[#cdbd9f] bg-[#efe6d7] p-7 transition hover:border-[#8a6a45] hover:bg-[#e8dcc9] hover:shadow-md"
@@ -190,39 +186,58 @@ export default async function AdminPage() {
             </div>
 
             <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-[#8a6a45]">
-              Bria's Corner
+              Content Publishing
             </p>
 
-            <h3 className="mt-1 text-2xl font-bold text-[#30483b]">
-              Manage Journal Articles →
+            <h3 className="mt-1 text-xl font-bold text-[#30483b]">
+              Manage Journal →
             </h3>
 
             <p className="mt-3 text-sm leading-6 text-[#59655e]">
-              Draft new stories, update "This Week in the Den" entries, and manage published articles for the public Journal.
+              Draft stories, publish "This Week in the Den" entries, and edit featured articles for the Journal.
             </p>
           </Link>
 
-          {/* Families Overview */}
+          <Link
+            href="/admin/finds"
+            className="group rounded-2xl border border-[#cdbd9f] bg-[#efe6d7] p-7 transition hover:border-[#8a6a45] hover:bg-[#e8dcc9] hover:shadow-md"
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#30483b] text-white transition group-hover:scale-105">
+              <Star size={22} />
+            </div>
+
+            <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-[#8a6a45]">
+              Affiliate Curation
+            </p>
+
+            <h3 className="mt-1 text-xl font-bold text-[#30483b]">
+              Manage Amazon Finds →
+            </h3>
+
+            <p className="mt-3 text-sm leading-6 text-[#59655e]">
+              Upload Amazon affiliate links, add product details, select category pillars, and publish to Finds.
+            </p>
+          </Link>
+
           <div className="rounded-2xl border border-[#ddd5c8] bg-white p-7 shadow-sm">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#eee7da] text-[#30483b]">
               <Users size={22} />
             </div>
 
             <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-[#8a6a45]">
-              Family Progress
+              Student Workflow
             </p>
 
-            <h3 className="mt-1 text-2xl font-bold text-[#30483b]">
-              {needsAttention} Children Need Attention
+            <h3 className="mt-1 text-xl font-bold text-[#30483b]">
+              {needsAttention} Need Attention
             </h3>
 
             <p className="mt-3 text-sm leading-6 text-[#59655e]">
-              Child accounts with pending assessments or incomplete homeschool blueprints ready for staff review.
+              Children with pending assessments or incomplete blueprints ready for staff evaluation.
             </p>
           </div>
         </div>
 
-        {/* Registered Families Table */}
         <div className="mt-10 rounded-2xl border border-[#ddd5c8] bg-white p-7 shadow-sm">
           <div className="flex items-center justify-between border-b border-[#eee7da] pb-5">
             <div>

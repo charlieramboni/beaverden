@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { ArrowLeft, ExternalLink, Plus, Star, Trash2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Plus, Trash2 } from "lucide-react";
 
 export default async function AdminFindsPage() {
   const supabase = await createClient();
@@ -38,7 +38,6 @@ export default async function AdminFindsPage() {
     const pillar = String(formData.get("pillar") || "Bria's Picks");
     const eyebrow = String(formData.get("eyebrow") || "RECOMMENDED FIND").trim();
     const price = String(formData.get("price") || "$0.00").trim();
-    const rating = Number(formData.get("rating") || 5);
     const description = String(formData.get("description") || "").trim();
     const amazonUrl = String(formData.get("amazon_url") || "").trim();
     const badge = String(formData.get("badge") || "").trim();
@@ -52,7 +51,7 @@ export default async function AdminFindsPage() {
       pillar,
       eyebrow: eyebrow.toUpperCase(),
       price,
-      rating,
+      rating: 5,
       description,
       amazon_url: amazonUrl,
       badge: badge || null,
@@ -95,7 +94,6 @@ export default async function AdminFindsPage() {
 
       <section className="mx-auto max-w-7xl px-6 py-10">
         <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
-          {/* Existing Products List */}
           <div>
             <div className="mb-6">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8a6a45]">
@@ -166,7 +164,6 @@ export default async function AdminFindsPage() {
             )}
           </div>
 
-          {/* Upload Product Form */}
           <div>
             <div className="rounded-2xl border border-[#ddd5c8] bg-white p-7 shadow-sm">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eee7da] text-[#30483b]">
