@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { ArrowLeft, ExternalLink, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, Star, Trash2 } from "lucide-react";
 
 export default async function AdminFindsPage() {
   const supabase = await createClient();
@@ -26,35 +26,35 @@ export default async function AdminFindsPage() {
   }
 
   const { data: products } = await supabase
-    .from("finds_products")
+    .from("amazon_finds")
     .select("*")
     .order("created_at", { ascending: false });
 
-  async function addProduct(formData: FormData) {
+  async function addFind(formData: FormData) {
     "use server";
     const supabase = await createClient();
 
     const title = String(formData.get("title") || "").trim();
     const pillar = String(formData.get("pillar") || "Bria's Picks");
-    const eyebrow = String(formData.get("eyebrow") || "RECOMMENDED FIND").trim();
-    const price = String(formData.get("price") || "$0.00").trim();
+    const eyebrow = String(formData.get("eyebrow") || "FAVORITE FIND").toUpperCase();
+    const price = String(formData.get("price") || "").trim();
     const description = String(formData.get("description") || "").trim();
     const amazonUrl = String(formData.get("amazon_url") || "").trim();
     const badge = String(formData.get("badge") || "").trim();
 
-    if (!title || !amazonUrl || !description) {
+    if (!title || !price || !description || !amazonUrl) {
       return;
     }
 
-    await supabase.from("finds_products").insert({
+    await supabase.from("amazon_finds").insert({
       title,
       pillar,
-      eyebrow: eyebrow.toUpperCase(),
+      eyebrow,
       price,
-      rating: 5,
       description,
       amazon_url: amazonUrl,
       badge: badge || null,
+      rating: 5,
     });
 
     revalidatePath("/finds");
@@ -62,12 +62,12 @@ export default async function AdminFindsPage() {
     redirect("/admin/finds");
   }
 
-  async function deleteProduct(formData: FormData) {
+  async function deleteFind(formData: FormData) {
     "use server";
     const supabase = await createClient();
     const id = String(formData.get("id"));
 
-    await supabase.from("finds_products").delete().eq("id", id);
+    await supabase.from("amazon_finds").delete().eq("id", id);
 
     revalidatePath("/finds");
     revalidatePath("/admin/finds");
@@ -75,117 +75,85 @@ export default async function AdminFindsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f8f4ec] text-[#24352d]">
-      <header className="border-b border-[#ddd5c8] bg-white">
+    <main className="min-h-screen bg-[#FDF5E6] text-[#24352d]">
+      <header className="border-b border-[#E8DCC4] bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-          <div>
-            <Link
-              href="/admin"
-              className="mb-2 inline-flex items-center gap-2 text-sm font-medium text-[#8a6a45] transition hover:text-[#30483b]"
-            >
-              <ArrowLeft size={16} /> Back to Admin Dashboard
-            </Link>
-            <h1 className="text-2xl font-semibold tracking-tight text-[#30483b]">
-              Amazon Finds Manager
-            </h1>
-          </div>
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-2 text-sm font-bold text-[#A0522D] hover:underline"
+          >
+            <ArrowLeft size={16} /> Back to Admin Dashboard
+          </Link>
+          <h1 className="text-2xl font-bold text-[#A0522D]">Manage Amazon Finds</h1>
         </div>
       </header>
 
       <section className="mx-auto max-w-7xl px-6 py-10">
         <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
+          {/* Left: Active Finds Feed */}
           <div>
-            <div className="mb-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8a6a45]">
-                Curated Products
-              </p>
-
-              <h2 className="mt-1 text-2xl font-bold text-[#30483b]">
-                Published Finds ({products?.length || 0})
-              </h2>
-            </div>
+            <h2 className="text-xl font-bold text-[#A0522D]">
+              Live Amazon Recommendations ({products?.length || 0})
+            </h2>
 
             {products && products.length > 0 ? (
-              <div className="space-y-4">
+              <div className="mt-6 space-y-4">
                 {products.map((item) => (
                   <div
                     key={item.id}
-                    className="flex flex-col gap-4 rounded-2xl border border-[#ddd5c8] bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-4 rounded-2xl border border-[#E8DCC4] bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div className="min-w-0 flex-1">
+                    <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8a6a45]">
+                        <span className="rounded-full bg-[#A7C7E7]/30 px-3 py-1 text-[10px] font-bold text-[#A0522D]">
                           {item.pillar}
                         </span>
                         {item.badge && (
-                          <span className="rounded-full bg-[#eee7da] px-2.5 py-0.5 text-[10px] font-semibold text-[#30483b]">
+                          <span className="rounded-full bg-[#77DD77]/30 px-3 py-1 text-[10px] font-bold text-[#A0522D]">
                             {item.badge}
                           </span>
                         )}
                       </div>
-
-                      <h3 className="mt-2 font-bold text-[#30483b]">
-                        {item.title}
-                      </h3>
-
-                      <p className="mt-1 text-xs text-[#59655e]">
-                        {item.price} · {item.description}
-                      </p>
+                      <h3 className="mt-2 text-lg font-bold text-[#A0522D]">{item.title}</h3>
+                      <p className="text-xs font-bold text-[#A0522D]/80">{item.price}</p>
+                      <p className="mt-1 text-xs text-[#A0522D]/70">{item.description}</p>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <a
-                        href={item.amazon_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-3.5 py-2 text-xs font-semibold text-[#30483b] transition hover:bg-[#eee7da]"
+                    <form action={deleteFind}>
+                      <input type="hidden" name="id" value={item.id} />
+                      <button
+                        type="submit"
+                        className="rounded-xl border border-red-200 bg-red-50 p-2 text-red-600 transition hover:bg-red-100"
+                        title="Delete product"
                       >
-                        Amazon <ExternalLink size={13} />
-                      </a>
-
-                      <form action={deleteProduct}>
-                        <input type="hidden" name="id" value={item.id} />
-                        <button
-                          type="submit"
-                          className="rounded-xl border border-red-200 bg-red-50 p-2 text-red-600 transition hover:bg-red-100"
-                          title="Delete product"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </form>
-                    </div>
+                        <Trash2 size={16} />
+                      </button>
+                    </form>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-[#ddd5c8] bg-white p-10 text-center text-sm text-[#59655e]">
-                No products uploaded yet. Use the form to add your first Amazon Find!
+              <div className="mt-6 rounded-2xl border border-dashed border-[#E8DCC4] bg-white p-10 text-center text-sm text-[#A0522D]/70">
+                No items uploaded yet. Use the form on the right to add your first find!
               </div>
             )}
           </div>
 
+          {/* Right: Upload Form */}
           <div>
-            <div className="rounded-2xl border border-[#ddd5c8] bg-white p-7 shadow-sm">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eee7da] text-[#30483b]">
-                <Plus size={22} />
+            <div className="rounded-2xl border border-[#E8DCC4] bg-white p-7 shadow-sm">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#A7C7E7] text-[#A0522D]">
+                <Star size={22} fill="currentColor" />
               </div>
 
-              <h2 className="mt-5 text-xl font-bold text-[#30483b]">
-                Add Amazon Find
-              </h2>
+              <h2 className="mt-4 text-xl font-bold text-[#A0522D]">Add New Amazon Find</h2>
 
-              <p className="mt-1 text-xs leading-5 text-[#59655e]">
-                Upload an Amazon affiliate link to show up on the public Finds page.
-              </p>
-
-              <form action={addProduct} className="mt-6 space-y-4">
+              <form action={addFind} className="mt-6 space-y-4">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#30483b]">
-                    Category Pillar
-                  </label>
+                  <label className="mb-1 block text-xs font-bold text-[#A0522D]">Target Tab / Pillar</label>
                   <select
                     name="pillar"
-                    className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-3.5 py-2.5 text-xs text-[#24352d] outline-none focus:border-[#30483b]"
+                    className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-3.5 py-2.5 text-xs text-[#A0522D] outline-none"
                   >
                     <option value="Bria's Picks">Bria's Picks</option>
                     <option value="Home">Home</option>
@@ -195,88 +163,74 @@ export default async function AdminFindsPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#30483b]">
-                    Product Title
-                  </label>
+                  <label className="mb-1 block text-xs font-bold text-[#A0522D]">Category Tag (Eyebrow)</label>
+                  <input
+                    type="text"
+                    name="eyebrow"
+                    placeholder="e.g. SCHOOL ORGANIZATION or BEAUTY"
+                    className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-3.5 py-2.5 text-xs text-[#A0522D] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-[#A0522D]">Product Title</label>
                   <input
                     type="text"
                     name="title"
                     required
-                    placeholder="e.g. Rolling Storage Cart"
-                    className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-3.5 py-2.5 text-xs text-[#24352d] outline-none focus:border-[#30483b]"
+                    placeholder="e.g. Visual Daily Schedule Board"
+                    className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-3.5 py-2.5 text-xs text-[#A0522D] outline-none"
                   />
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-[#30483b]">
-                      Price
-                    </label>
-                    <input
-                      type="text"
-                      name="price"
-                      required
-                      placeholder="$24.99"
-                      className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-3.5 py-2.5 text-xs text-[#24352d] outline-none focus:border-[#30483b]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-[#30483b]">
-                      Badge (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      name="badge"
-                      placeholder="Bria's Top Pick"
-                      className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-3.5 py-2.5 text-xs text-[#24352d] outline-none focus:border-[#30483b]"
-                    />
-                  </div>
-                </div>
-
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#30483b]">
-                    Eyebrow Header
-                  </label>
+                  <label className="mb-1 block text-xs font-bold text-[#A0522D]">Price</label>
                   <input
                     type="text"
-                    name="eyebrow"
-                    defaultValue="SCHOOL ORGANIZATION"
-                    className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-3.5 py-2.5 text-xs text-[#24352d] outline-none focus:border-[#30483b]"
+                    name="price"
+                    required
+                    placeholder="$24.99"
+                    className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-3.5 py-2.5 text-xs text-[#A0522D] outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#30483b]">
-                    Amazon Affiliate Link
-                  </label>
+                  <label className="mb-1 block text-xs font-bold text-[#A0522D]">Badge (Optional)</label>
+                  <input
+                    type="text"
+                    name="badge"
+                    placeholder="e.g. Bria's Top Pick"
+                    className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-3.5 py-2.5 text-xs text-[#A0522D] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-[#A0522D]">Amazon Affiliate Link URL</label>
                   <input
                     type="url"
                     name="amazon_url"
                     required
                     placeholder="https://amazon.com/dp/..."
-                    className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-3.5 py-2.5 text-xs text-[#24352d] outline-none focus:border-[#30483b]"
+                    className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-3.5 py-2.5 text-xs text-[#A0522D] outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#30483b]">
-                    Description / Why We Love It
-                  </label>
+                  <label className="mb-1 block text-xs font-bold text-[#A0522D]">Why We Love It (Description)</label>
                   <textarea
                     name="description"
-                    rows={3}
+                    rows={4}
                     required
-                    placeholder="Tell parents why this product is actually useful in your home..."
-                    className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-3.5 py-2.5 text-xs text-[#24352d] outline-none focus:border-[#30483b]"
+                    placeholder="Short personal recommendation..."
+                    className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-3.5 py-2.5 text-xs text-[#A0522D] outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#30483b] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#24382d]"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#A0522D] px-4 py-3 text-xs font-bold text-white transition hover:bg-[#844223]"
                 >
-                  <Plus size={16} /> Publish to Finds
+                  <Plus size={16} /> Publish to Finds Page
                 </button>
               </form>
             </div>

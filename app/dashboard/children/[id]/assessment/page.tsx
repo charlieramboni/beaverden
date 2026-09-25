@@ -1,279 +1,258 @@
+"use client";
+
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
-import { ArrowLeft, CheckCircle2, GraduationCap } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, CheckCircle2, Save, Send, Sparkles } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
-type PageProps = {
-  params: Promise<{
-    id: string;
-  }>;
-};
+export default function StudentAssessmentPage({
+  params,
+}: {
+  params: { id: string };
+}) {
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [child, setChild] = useState<any>(null);
 
-export default async function AssessmentPage({ params }: PageProps) {
-  const supabase = await createClient();
+  const [learningStyle, setLearningStyle] = useState("Visual");
+  const [favoriteSubjects, setFavoriteSubjects] = useState("");
+  const [strengths, setStrengths] = useState("");
+  const [challenges, setChallenges] = useState("");
+  const [dailyRhythm, setDailyRhythm] = useState("Morning Focused");
+  const [additionalNotes, setAdditionalNotes] = useState("");
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  useEffect(() => {
+    async function loadAssessment() {
+      try {
+        const supabase = createClient();
 
-  if (!user) {
-    redirect("/login");
-  }
+        // Get child profile
+        const { data: childData } = await supabase
+          .from("children")
+          .select("id, first_name, last_name")
+          .eq("id", params.id)
+          .single();
 
-  const { id } = await params;
+        if (childData) setChild(childData);
 
-  const { data: membership } = await supabase
-    .from("family_members")
-    .select("family_id")
-    .eq("profile_id", user.id)
-    .limit(1)
-    .maybeSingle();
+        // Get existing assessment
+        const { data: asm } = await supabase
+          .from("assessments")
+          .select("*")
+          .eq("child_id", params.id)
+          .maybeSingle();
 
-  if (!membership?.family_id) {
-    redirect("/homeschool/family-setup");
-  }
+        if (asm) {
+          const data = asm.assessment_data || asm.answers || {};
+          if (data.learning_style) setLearningStyle(data.learning_style);
+          if (data.favorite_subjects) setFavoriteSubjects(data.favorite_subjects);
+          if (data.strengths) setStrengths(data.strengths);
+          if (data.challenges) setChallenges(data.challenges);
+          if (data.daily_rhythm) setDailyRhythm(data.daily_rhythm);
+          if (data.notes) setAdditionalNotes(data.notes);
+        }
+      } catch (err) {
+        console.error("Error loading assessment:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadAssessment();
+  }, [params.id]);
 
-  const { data: child } = await supabase
-    .from("children")
-    .select("id, first_name, last_name")
-    .eq("id", id)
-    .eq("family_id", membership.family_id)
-    .maybeSingle();
+  const handleSave = async (status: "draft" | "submitted") => {
+    setSaving(true);
+    try {
+      const supabase = createClient();
 
-  if (!child) {
-    notFound();
-  }
+      const assessmentData = {
+        learning_style: learningStyle,
+        favorite_subjects: favoriteSubjects,
+        strengths,
+        challenges,
+        daily_rhythm: dailyRhythm,
+        notes: additionalNotes,
+      };
 
-  const { data: assessment } = await supabase
-    .from("assessments")
-    .select("id, status, assessment_data")
-    .eq("child_id", child.id)
-    .maybeSingle();
-
-  const assessmentData =
-    (assessment?.assessment_data as Record<string, string>) ?? {};
-
-  async function saveAssessmentAndGenerateBlueprint(formData: FormData) {
-    "use server";
-
-    const supabase = await createClient();
-
-    const updatedData = {
-      learning_style: String(formData.get("learning_style") || ""),
-      math_level: String(formData.get("math_level") || ""),
-      reading_level: String(formData.get("reading_level") || ""),
-      challenges: String(formData.get("challenges") || ""),
-      notes: String(formData.get("notes") || ""),
-    };
-
-    if (assessment) {
-      await supabase
+      // Check if row exists
+      const { data: existing } = await supabase
         .from("assessments")
-        .update({
-          assessment_data: updatedData,
-          status: "submitted",
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", assessment.id);
-    } else {
-      await supabase.from("assessments").insert({
-        child_id: id,
-        assessment_data: updatedData,
-        status: "submitted",
-      });
+        .select("id")
+        .eq("child_id", params.id)
+        .maybeSingle();
+
+      if (existing) {
+        await supabase
+          .from("assessments")
+          .update({
+            status,
+            assessment_data: assessmentData,
+            updated_at: new Date().toISOString(),
+            ...(status === "submitted" ? { submitted_at: new Date().toISOString() } : {}),
+          })
+          .eq("id", existing.id);
+      } else {
+        await supabase.from("assessments").insert({
+          child_id: params.id,
+          status,
+          assessment_data: assessmentData,
+          submitted_at: status === "submitted" ? new Date().toISOString() : null,
+        });
+      }
+
+      router.push("/assessments");
+      router.refresh();
+    } catch (err) {
+      console.error("Failed to save assessment:", err);
+    } finally {
+      setSaving(false);
     }
+  };
 
-    const { data: childProfile } = await supabase
-      .from("child_profiles")
-      .select("profile_data")
-      .eq("child_id", id)
-      .maybeSingle();
-
-    const profileData =
-      (childProfile?.profile_data as Record<string, string>) || {};
-
-    // Safely extract first_name inside the server action scope
-    const firstName = child?.first_name || "Child";
-
-    const generatedBlueprint = {
-      summary: `Tailored educational blueprint for ${firstName}, emphasizing ${
-        updatedData.learning_style || "visual and practical"
-      } learning methodologies.`,
-      subjects: [
-        `Mathematics: Target level - ${
-          updatedData.math_level || "Grade appropriate standard"
-        }`,
-        `Language Arts & Reading: ${
-          updatedData.reading_level || "Independent reading and literacy focus"
-        }`,
-        `Science & Discovery: Applied concepts through ${
-          profileData.interests || "hands-on projects"
-        }`,
-        `Social Studies: Custom themes aligned with key goals`,
-      ],
-      strengths_focus:
-        profileData.strengths || "Creative problem solving and critical thinking",
-      challenges_addressed:
-        updatedData.challenges || "Targeted support for identified subject hurdles",
-      notes: updatedData.notes || "",
-    };
-
-    const { data: existingBlueprint } = await supabase
-      .from("blueprints")
-      .select("id")
-      .eq("child_id", id)
-      .maybeSingle();
-
-    if (existingBlueprint) {
-      await supabase
-        .from("blueprints")
-        .update({
-          blueprint_data: generatedBlueprint,
-          status: "active",
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", existingBlueprint.id);
-    } else {
-      await supabase.from("blueprints").insert({
-        child_id: id,
-        blueprint_data: generatedBlueprint,
-        status: "active",
-      });
-    }
-
-    revalidatePath(`/dashboard/children/${id}`);
-    revalidatePath(`/dashboard/children/${id}/assessment`);
-    revalidatePath(`/dashboard/children/${id}/blueprint`);
-
-    redirect(`/dashboard/children/${id}/blueprint`);
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-[#FDF5E6] p-10 text-[#A0522D]">
+        <div className="mx-auto max-w-3xl text-center">Loading student profile...</div>
+      </main>
+    );
   }
 
   return (
-    <main className="min-h-screen bg-[#f8f4ec] px-6 py-10 text-[#24352d]">
-      <div className="mx-auto max-w-4xl">
+    <main className="min-h-screen bg-[#FDF5E6] px-6 py-10 text-[#24352d]">
+      <div className="mx-auto max-w-3xl">
         <Link
-          href={`/dashboard/children/${child.id}`}
-          className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-[#8a6a45] transition hover:text-[#30483b]"
+          href="/assessments"
+          className="mb-8 inline-flex items-center gap-2 text-xs font-bold text-[#A0522D] hover:underline"
         >
-          <ArrowLeft className="h-4 w-4" />
-          Back to {child.first_name}&apos;s Profile
+          <ArrowLeft size={16} /> Back to Assessments
         </Link>
 
-        <section className="rounded-3xl border border-[#ddd5c8] bg-white p-8 shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eef2ed] text-[#30483b]">
-              <GraduationCap className="h-7 w-7" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8a6a45]">
-                Homeschool Assessment
-              </p>
-              <h1 className="text-3xl font-bold tracking-tight text-[#24352d]">
-                Assessment for {child.first_name}
-              </h1>
-            </div>
-          </div>
-          <p className="mt-3 text-base leading-7 text-[#756d63]">
-            Fill out this evaluation to generate a tailored educational blueprint aligned with {child.first_name}&apos;s current capabilities and goals.
+        <div className="rounded-3xl border border-[#E8DCC4] bg-white p-8 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#FFD700]">
+            Student Evaluation
           </p>
-        </section>
+          <h1 className="mt-1 text-3xl font-extrabold text-[#A0522D]">
+            Assessment for {child?.first_name || "Student"}
+          </h1>
+          <p className="mt-2 text-xs text-[#A0522D]/80">
+            Tell us how {child?.first_name || "your child"} learns best so Bria can craft their custom blueprint.
+          </p>
 
-        <form action={saveAssessmentAndGenerateBlueprint} className="mt-8 space-y-6">
-          <div className="rounded-3xl border border-[#ddd5c8] bg-white p-8 shadow-sm space-y-6">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSave("submitted");
+            }}
+            className="mt-8 space-y-6"
+          >
             <div>
-              <label htmlFor="learning_style" className="mb-2 block text-sm font-semibold text-[#24352d]">
-                Primary Learning Style
+              <label className="mb-2 block text-xs font-bold text-[#A0522D]">
+                Primary Learning Preference
               </label>
               <select
-                id="learning_style"
-                name="learning_style"
-                defaultValue={assessmentData.learning_style || "visual"}
-                className="w-full rounded-xl border border-[#d8d0c4] bg-[#fcfaf7] px-4 py-3 text-sm outline-none transition focus:border-[#8a6a45] focus:ring-2 focus:ring-[#8a6a45]/10"
+                value={learningStyle}
+                onChange={(e) => setLearningStyle(e.target.value)}
+                className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-4 py-3 text-xs text-[#A0522D] outline-none"
               >
-                <option value="visual">Visual (Learns best with pictures, diagrams, spatial understanding)</option>
-                <option value="auditory">Auditory (Learns best by listening and discussion)</option>
-                <option value="kinesthetic">Kinesthetic (Learns best through physical hands-on activities)</option>
-                <option value="reading_writing">Reading/Writing (Learns best through reading and written words)</option>
+                <option value="Visual">Visual (Pictures, diagrams, reading)</option>
+                <option value="Auditory">Auditory (Read-alouds, discussions, audiobooks)</option>
+                <option value="Kinesthetic">Kinesthetic / Hands-on (Building, experiments)</option>
+                <option value="Reading/Writing">Reading & Writing Focused</option>
               </select>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2">
-              <div>
-                <label htmlFor="math_level" className="mb-2 block text-sm font-semibold text-[#24352d]">
-                  Math Proficiency Level
-                </label>
-                <input
-                  id="math_level"
-                  type="text"
-                  name="math_level"
-                  defaultValue={assessmentData.math_level || ""}
-                  placeholder="e.g. Grade 3 / Early Multiplication"
-                  className="w-full rounded-xl border border-[#d8d0c4] bg-[#fcfaf7] px-4 py-3 text-sm outline-none transition focus:border-[#8a6a45] focus:ring-2 focus:ring-[#8a6a45]/10"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="reading_level" className="mb-2 block text-sm font-semibold text-[#24352d]">
-                  Reading/Language Proficiency Level
-                </label>
-                <input
-                  id="reading_level"
-                  type="text"
-                  name="reading_level"
-                  defaultValue={assessmentData.reading_level || ""}
-                  placeholder="e.g. Independent Chapter Books"
-                  className="w-full rounded-xl border border-[#d8d0c4] bg-[#fcfaf7] px-4 py-3 text-sm outline-none transition focus:border-[#8a6a45] focus:ring-2 focus:ring-[#8a6a45]/10"
-                />
-              </div>
-            </div>
-
             <div>
-              <label htmlFor="challenges" className="mb-2 block text-sm font-semibold text-[#24352d]">
-                Current Educational Challenges
+              <label className="mb-2 block text-xs font-bold text-[#A0522D]">
+                Favorite Subjects & Interests
               </label>
-              <textarea
-                id="challenges"
-                name="challenges"
-                rows={3}
-                defaultValue={assessmentData.challenges || ""}
-                placeholder={`Any subjects, topics, or focus areas ${child.first_name} currently struggles with?`}
-                className="w-full rounded-xl border border-[#d8d0c4] bg-[#fcfaf7] px-4 py-3 text-sm outline-none transition focus:border-[#8a6a45] focus:ring-2 focus:ring-[#8a6a45]/10"
+              <input
+                type="text"
+                required
+                value={favoriteSubjects}
+                onChange={(e) => setFavoriteSubjects(e.target.value)}
+                placeholder="e.g. Science experiments, nature, drawing, history stories"
+                className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-4 py-3 text-xs text-[#A0522D] outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="notes" className="mb-2 block text-sm font-semibold text-[#24352d]">
-                Additional Notes & Preferences
+              <label className="mb-2 block text-xs font-bold text-[#A0522D]">
+                Academic Strengths
               </label>
               <textarea
-                id="notes"
-                name="notes"
                 rows={3}
-                defaultValue={assessmentData.notes || ""}
-                placeholder="Include any specific topics, interests, or teaching methodologies you want emphasized."
-                className="w-full rounded-xl border border-[#d8d0c4] bg-[#fcfaf7] px-4 py-3 text-sm outline-none transition focus:border-[#8a6a45] focus:ring-2 focus:ring-[#8a6a45]/10"
+                required
+                value={strengths}
+                onChange={(e) => setStrengths(e.target.value)}
+                placeholder="What comes naturally to them? Where do they excel?"
+                className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-4 py-3 text-xs text-[#A0522D] outline-none"
               />
             </div>
 
-            <div className="flex items-center justify-between pt-4">
-              {assessment?.status === "submitted" ? (
-                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#30483b]">
-                  <CheckCircle2 className="h-4 w-4" /> Assessment Saved
-                </span>
-              ) : (
-                <span />
-              )}
+            <div>
+              <label className="mb-2 block text-xs font-bold text-[#A0522D]">
+                Challenge Areas or Frustrations
+              </label>
+              <textarea
+                rows={3}
+                value={challenges}
+                onChange={(e) => setChallenges(e.target.value)}
+                placeholder="Where do they get stuck or feel overwhelmed?"
+                className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-4 py-3 text-xs text-[#A0522D] outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-xs font-bold text-[#A0522D]">
+                Best Time of Day for Learning
+              </label>
+              <select
+                value={dailyRhythm}
+                onChange={(e) => setDailyRhythm(e.target.value)}
+                className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-4 py-3 text-xs text-[#A0522D] outline-none"
+              >
+                <option value="Morning Focused">Early Morning (Before noon)</option>
+                <option value="Mid-Day">Mid-Day / After Lunch</option>
+                <option value="Afternoon/Evening">Late Afternoon / Evening</option>
+                <option value="Flexible">Flexible / Short Bursts Throughout Day</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-2 block text-xs font-bold text-[#A0522D]">
+                Additional Notes for Bria (Optional)
+              </label>
+              <textarea
+                rows={3}
+                value={additionalNotes}
+                onChange={(e) => setAdditionalNotes(e.target.value)}
+                placeholder="Anything else you want Bria to know when building the blueprint..."
+                className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-4 py-3 text-xs text-[#A0522D] outline-none"
+              />
+            </div>
+
+            <div className="flex flex-col gap-3 pt-4 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleSave("draft")}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-5 py-3 text-xs font-bold text-[#A0522D] transition hover:bg-white"
+              >
+                <Save size={15} /> Save Draft
+              </button>
 
               <button
                 type="submit"
-                className="rounded-xl bg-[#30483b] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#24352d]"
+                disabled={saving}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#A0522D] px-6 py-3 text-xs font-bold text-white transition hover:bg-[#844223]"
               >
-                Save & Generate Blueprint →
+                <Send size={15} /> Submit Assessment
               </button>
             </div>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
     </main>
   );

@@ -1,198 +1,213 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Lock, Mail, Star, UserCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import Header from "@/components/site/Header";
 
 export default function LoginPage() {
-  const supabase = createClient();
-
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    setError("");
+  const handleAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
     setLoading(true);
+    setErrorMsg("");
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    try {
+      const supabase = createClient();
 
-    if (error) {
-      setError(error.message);
+      if (isSignUp) {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: fullName,
+            },
+          },
+        });
+
+        if (error) throw error;
+
+        // Create profile entry
+        if (data.user) {
+          await supabase.from("profiles").upsert({
+            id: data.user.id,
+            full_name: fullName,
+            role: "parent",
+          });
+        }
+
+        router.push("/dashboard");
+        router.refresh();
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+        if (error) throw error;
+
+        router.push("/dashboard");
+        router.refresh();
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message || "Authentication failed. Please try again.");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    if (!data.user) {
-      setError("Login succeeded, but no user account was returned.");
-      setLoading(false);
-      return;
-    }
-
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", data.user.id)
-      .single();
-
-    if (profileError) {
-      setError(
-        "You signed in successfully, but we couldn't determine your account role."
-      );
-      setLoading(false);
-      return;
-    }
-
-    if (profile?.role === "admin" || profile?.role === "staff") {
-      window.location.href = "/admin";
-      return;
-    }
-
-    window.location.href = "/dashboard";
-  }
+  };
 
   return (
-    <div className="min-h-screen bg-[#f8f4ec] text-[#30483b]">
-      <Header />
+    <main className="min-h-screen bg-[#FDF5E6] px-6 py-12 text-[#24352d] flex flex-col justify-center items-center">
+      <div className="w-full max-w-md">
+        {/* Back Button */}
+        <Link
+          href="/"
+          className="mb-8 inline-flex items-center gap-2 text-xs font-bold text-[#A0522D] hover:underline"
+        >
+          <ArrowLeft size={16} /> Back to Homepage
+        </Link>
 
-      <main className="mx-auto flex min-h-[calc(100vh-80px)] max-w-6xl items-center justify-center px-6 py-16">
-        <section className="w-full max-w-md">
-          <div className="rounded-3xl border border-[#d9c7a9] bg-white/70 p-8 shadow-sm sm:p-10">
-            <div className="mb-8">
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#8a6a45]">
-                Welcome Back
-              </p>
-
-              <h1 className="mt-3 text-4xl font-bold tracking-tight text-[#30483b]">
-                Sign in
-              </h1>
-
-              <p className="mt-3 leading-7 text-[#59655e]">
-                Sign in to continue building your homeschool with The Beaver
-                Den.
-              </p>
+        {/* Login Card */}
+        <div className="rounded-3xl border border-[#E8DCC4] bg-white p-8 shadow-sm">
+          {/* Brand Logo & Header */}
+          <div className="text-center">
+            <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#A0522D]/30 bg-[#FDF5E6] p-2 shadow-sm overflow-hidden">
+              <img
+                src="/beaver-logo.png"
+                alt="The Beaver Den Logo"
+                className="h-full w-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#FFD700]">
+              The Beaver Den
+            </p>
+
+            <h1 className="mt-1 text-2xl font-extrabold text-[#A0522D]">
+              {isSignUp ? "Create Your Account" : "Welcome Back"}
+            </h1>
+
+            <p className="mt-1 text-xs text-[#A0522D]/80">
+              {isSignUp
+                ? "Join The Beaver Den community and access your homeschool workspace."
+                : "Sign in to access your family dashboard, assessments, and blueprints."}
+            </p>
+          </div>
+
+          {/* Error Notice */}
+          {errorMsg && (
+            <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-3 text-center text-xs font-bold text-red-600">
+              {errorMsg}
+            </div>
+          )}
+
+          {/* Form */}
+          <form onSubmit={handleAuth} className="mt-6 space-y-4">
+            {isSignUp && (
               <div>
-                <label
-                  htmlFor="email"
-                  className="mb-2 block text-sm font-semibold text-[#30483b]"
-                >
-                  Email address
+                <label className="mb-1 block text-xs font-bold text-[#A0522D]">
+                  Full Name
                 </label>
-
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  className="w-full rounded-xl border border-[#cdbd9f] bg-white px-4 py-3 text-[#30483b] outline-none transition placeholder:text-[#8a918b] focus:border-[#30483b] focus:ring-2 focus:ring-[#b8c9bd]"
-                  placeholder="you@example.com"
-                />
-              </div>
-
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <label
-                    htmlFor="password"
-                    className="block text-sm font-semibold text-[#30483b]"
-                  >
-                    Password
-                  </label>
-
-                  <Link
-                    href="/reset-password"
-                    className="text-sm font-semibold text-[#30483b] transition hover:text-[#8a6a45]"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
-
                 <div className="relative">
                   <input
-                    id="password"
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
+                    type="text"
                     required
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    className="w-full rounded-xl border border-[#cdbd9f] bg-white px-4 py-3 pr-12 text-[#30483b] outline-none transition placeholder:text-[#8a918b] focus:border-[#30483b] focus:ring-2 focus:ring-[#b8c9bd]"
-                    placeholder="Enter your password"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Bria Smith"
+                    className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] pl-10 pr-4 py-3 text-xs text-[#A0522D] outline-none"
                   />
-
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((current) => !current)}
-                    aria-label={
-                      showPassword ? "Hide password" : "Show password"
-                    }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#59655e] transition hover:text-[#30483b]"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-5 w-5" />
-                    ) : (
-                      <Eye className="h-5 w-5" />
-                    )}
-                  </button>
+                  <UserCheck
+                    size={16}
+                    className="absolute left-3.5 top-3.5 text-[#A0522D]/60"
+                  />
                 </div>
               </div>
+            )}
 
-              <label className="flex items-center gap-3 text-sm text-[#59655e]">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(event) => setRememberMe(event.target.checked)}
-                  className="h-4 w-4 rounded border-[#cdbd9f] accent-[#30483b]"
-                />
-
-                <span>Remember me</span>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#A0522D]">
+                Email Address
               </label>
-
-              {error && (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700">
-                  {error}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full rounded-xl bg-[#30483b] px-5 py-3.5 font-semibold text-white transition hover:bg-[#24352d] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {loading ? "Signing in..." : "Sign In"}
-              </button>
-            </form>
-
-            <div className="mt-8 border-t border-[#d9c7a9] pt-6 text-center">
-              <p className="text-sm text-[#59655e]">
-                Don't have an account?
-              </p>
-
-              <Link
-                href="/homeschool/start-here"
-                className="mt-2 inline-block font-semibold text-[#30483b] transition hover:text-[#8a6a45]"
-              >
-                Create Your Account
-              </Link>
+              <div className="relative">
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="bria@thebeaverden.com"
+                  className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] pl-10 pr-4 py-3 text-xs text-[#A0522D] outline-none"
+                />
+                <Mail
+                  size={16}
+                  className="absolute left-3.5 top-3.5 text-[#A0522D]/60"
+                />
+              </div>
             </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#A0522D]">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] pl-10 pr-4 py-3 text-xs text-[#A0522D] outline-none"
+                />
+                <Lock
+                  size={16}
+                  className="absolute left-3.5 top-3.5 text-[#A0522D]/60"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-xl bg-[#A0522D] py-3 text-xs font-bold text-white transition hover:bg-[#844223] disabled:opacity-50"
+            >
+              {loading
+                ? "Processing..."
+                : isSignUp
+                ? "Create Account"
+                : "Sign In"}
+            </button>
+          </form>
+
+          {/* Mode Switcher */}
+          <div className="mt-6 border-t border-[#E8DCC4] pt-4 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setIsSignUp(!isSignUp);
+                setErrorMsg("");
+              }}
+              className="text-xs font-bold text-[#A0522D] hover:underline"
+            >
+              {isSignUp
+                ? "Already have an account? Sign in"
+                : "Don't have an account? Sign up"}
+            </button>
           </div>
-        </section>
-      </main>
-    </div>
+        </div>
+      </div>
+    </main>
   );
 }

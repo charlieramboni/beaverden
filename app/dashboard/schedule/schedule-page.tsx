@@ -6,7 +6,6 @@ import {
   CalendarDays,
   Clock,
   Plus,
-  BookOpen,
   Sparkles,
   ChevronRight,
 } from "lucide-react";
@@ -56,39 +55,39 @@ export default async function SchedulePage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#f8f4ec] text-[#24352d] px-6 py-10">
+    <main className="min-h-screen bg-[#FDF5E6] px-6 py-10 text-[#24352d]">
       <div className="mx-auto max-w-7xl">
         <Link
           href="/dashboard"
-          className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-[#8a6a45] transition hover:text-[#30483b]"
+          className="mb-8 inline-flex items-center gap-2 text-xs font-bold text-[#A0522D] transition hover:underline"
         >
           <ArrowLeft size={16} /> Back to Dashboard
         </Link>
 
         {/* Header Hero */}
-        <section className="rounded-3xl border border-[#ddd5c8] bg-white p-8 shadow-sm">
+        <section className="rounded-3xl border border-[#E8DCC4] bg-white p-8 shadow-sm">
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div>
               <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef2ed] text-[#30483b]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#A7C7E7] text-[#A0522D]">
                   <CalendarDays size={24} />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8a6a45]">
+                  <p className="text-xs font-bold uppercase tracking-widest text-[#FFD700]">
                     Homeschool Rhythm
                   </p>
-                  <h1 className="text-3xl font-bold tracking-tight text-[#24352d]">
+                  <h1 className="text-3xl font-extrabold tracking-tight text-[#A0522D]">
                     Weekly Schedule
                   </h1>
                 </div>
               </div>
-              <p className="mt-4 max-w-2xl text-base leading-7 text-[#756d63]">
+              <p className="mt-4 max-w-2xl text-sm leading-6 text-[#A0522D]/80">
                 Organize lessons, field trips, independent work, and daily family rhythms for {family?.name || "your family"}.
               </p>
             </div>
 
             <div className="flex items-center gap-3">
-              <span className="rounded-full bg-[#eee7da] px-4 py-2 text-xs font-semibold text-[#8a6a45]">
+              <span className="rounded-full bg-[#A7C7E7]/30 px-4 py-2 text-xs font-bold text-[#A0522D]">
                 {childrenList.length} {childrenList.length === 1 ? "Child" : "Children"} Active
               </span>
             </div>
@@ -98,16 +97,16 @@ export default async function SchedulePage() {
         {/* Children Quick Switch Filter */}
         {childrenList.length > 0 && (
           <section className="mt-8 flex flex-wrap items-center gap-3">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#8a6a45]">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#A0522D]/70">
               Filter View:
             </span>
-            <span className="rounded-full bg-[#30483b] px-4 py-2 text-xs font-semibold text-white shadow-sm cursor-pointer">
+            <span className="rounded-full bg-[#A0522D] px-4 py-2 text-xs font-bold text-white shadow-sm cursor-pointer">
               All Children
             </span>
             {childrenList.map((child) => (
               <span
                 key={child.id}
-                className="rounded-full border border-[#ddd5c8] bg-white px-4 py-2 text-xs font-semibold text-[#59655e] transition hover:border-[#8a6a45] hover:text-[#30483b] cursor-pointer"
+                className="rounded-full border border-[#E8DCC4] bg-white px-4 py-2 text-xs font-bold text-[#A0522D] transition hover:bg-[#FDF5E6] cursor-pointer"
               >
                 {child.first_name}
               </span>
@@ -120,61 +119,61 @@ export default async function SchedulePage() {
           {daysOfWeek.map((day) => (
             <div
               key={day.key}
-              className="rounded-2xl border border-[#ddd5c8] bg-white p-5 shadow-sm flex flex-col justify-between"
+              className="rounded-2xl border border-[#E8DCC4] bg-white p-5 shadow-sm flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between border-b border-[#eee8de] pb-4">
-                  <h2 className="font-bold text-[#30483b] text-base">
+                <div className="flex items-center justify-between border-b border-[#E8DCC4] pb-4">
+                  <h2 className="font-bold text-[#A0522D] text-base">
                     {day.label}
                   </h2>
-                  <span className="text-xs text-[#8a8c83] font-medium">
+                  <span className="text-xs text-[#A0522D]/60 font-bold">
                     {day.short}
                   </span>
                 </div>
 
                 {/* Sample Blocks */}
                 <div className="mt-4 space-y-3">
-                  <div className="rounded-xl border border-[#e6dfd4] bg-[#fcfaf7] p-3 transition hover:border-[#c8bba9]">
-                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#8a6a45]">
+                  <div className="rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] p-3 transition hover:border-[#A0522D]">
+                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#A0522D]">
                       <span>Morning</span>
-                      <span className="flex items-center gap-1 text-[#59655e]">
+                      <span className="flex items-center gap-1 text-[#A0522D]/70">
                         <Clock size={11} /> 9:00 AM
                       </span>
                     </div>
-                    <p className="mt-2 text-xs font-semibold text-[#24352d]">
+                    <p className="mt-2 text-xs font-bold text-[#A0522D]">
                       Math & Reading Focus
                     </p>
-                    <p className="mt-1 text-[11px] text-[#756d63]">
+                    <p className="mt-1 text-[11px] text-[#A0522D]/70">
                       Core skill practice
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-[#e6dfd4] bg-[#fcfaf7] p-3 transition hover:border-[#c8bba9]">
-                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#8a6a45]">
+                  <div className="rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] p-3 transition hover:border-[#A0522D]">
+                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#A0522D]">
                       <span>Mid-day</span>
-                      <span className="flex items-center gap-1 text-[#59655e]">
+                      <span className="flex items-center gap-1 text-[#A0522D]/70">
                         <Clock size={11} /> 11:30 AM
                       </span>
                     </div>
-                    <p className="mt-2 text-xs font-semibold text-[#24352d]">
+                    <p className="mt-2 text-xs font-bold text-[#A0522D]">
                       Hands-on Science & Nature
                     </p>
-                    <p className="mt-1 text-[11px] text-[#756d63]">
+                    <p className="mt-1 text-[11px] text-[#A0522D]/70">
                       Exploration & outdoor study
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-[#e6dfd4] bg-[#fcfaf7] p-3 transition hover:border-[#c8bba9]">
-                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#8a6a45]">
+                  <div className="rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] p-3 transition hover:border-[#A0522D]">
+                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#A0522D]">
                       <span>Afternoon</span>
-                      <span className="flex items-center gap-1 text-[#59655e]">
+                      <span className="flex items-center gap-1 text-[#A0522D]/70">
                         <Clock size={11} /> 2:00 PM
                       </span>
                     </div>
-                    <p className="mt-2 text-xs font-semibold text-[#24352d]">
+                    <p className="mt-2 text-xs font-bold text-[#A0522D]">
                       Independent Project
                     </p>
-                    <p className="mt-1 text-[11px] text-[#756d63]">
+                    <p className="mt-1 text-[11px] text-[#A0522D]/70">
                       Art, building, or reading
                     </p>
                   </div>
@@ -183,7 +182,7 @@ export default async function SchedulePage() {
 
               <button
                 type="button"
-                className="mt-6 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#d8d0c4] bg-[#fcfaf7] py-2.5 text-xs font-semibold text-[#30483b] transition hover:border-[#30483b] hover:bg-white"
+                className="mt-6 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#E8DCC4] bg-[#FDF5E6] py-2.5 text-xs font-bold text-[#A0522D] transition hover:border-[#A0522D] hover:bg-white"
               >
                 <Plus size={14} /> Add Activity
               </button>
@@ -192,11 +191,11 @@ export default async function SchedulePage() {
         </section>
 
         {/* Weekly Tips / Rhythm Overview */}
-        <section className="mt-8 rounded-3xl border border-[#ddd5c8] bg-[#30483b] p-8 text-white shadow-sm">
+        <section className="mt-8 rounded-3xl border border-[#E8DCC4] bg-[#A0522D] p-8 text-white shadow-sm">
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div>
               <div className="flex items-center gap-3">
-                <Sparkles className="h-5 w-5 text-[#d9c7a9]" />
+                <Sparkles className="h-5 w-5 text-[#FFD700]" />
                 <h3 className="text-xl font-bold">Flexibility is Key</h3>
               </div>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-white/80">
@@ -204,8 +203,8 @@ export default async function SchedulePage() {
               </p>
             </div>
             <Link
-              href="/dashboard/plans"
-              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#d9c7a9] px-6 py-3 text-sm font-semibold text-[#30483b] transition hover:bg-white"
+              href="/plans"
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#FFD700] px-6 py-3 text-xs font-bold text-[#A0522D] transition hover:bg-white"
             >
               View Learning Plans <ChevronRight size={16} />
             </Link>

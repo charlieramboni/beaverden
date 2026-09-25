@@ -1,0 +1,206 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  UserRound,
+} from "lucide-react";
+
+export default async function AssessmentsOverviewPage() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login");
+  }
+
+  const { data: membership } = await supabase
+    .from("family_members")
+    .select("family_id")
+    .eq("profile_id", user.id)
+    .limit(1)
+    .maybeSingle();
+
+  if (!membership?.family_id) {
+    redirect("/homeschool/family-setup");
+  }
+
+  const { data: children } = await supabase
+    .from("children")
+    .select("id, first_name, last_name")
+    .eq("family_id", membership.family_id)
+    .order("first_name", { ascending: true });
+
+  const childrenList = children || [];
+  const childIds = childrenList.map((c) => c.id);
+
+  const { data: assessments } =
+    childIds.length > 0
+      ? await supabase
+          .from("assessments")
+          .select(
+            "id, child_id, status, assessment_data, answers, submitted_at, updated_at"
+          )
+          .in("child_id", childIds)
+      : { data: [] };
+
+  const assessmentList = assessments || [];
+
+  return (
+    <main className="min-h-screen bg-[#FDF5E6] px-6 py-10 text-[#24352d]">
+      <div className="mx-auto max-w-6xl">
+        <Link
+          href="/dashboard"
+          className="mb-8 inline-flex items-center gap-2 text-xs font-bold text-[#A0522D] transition hover:underline"
+        >
+          <ArrowLeft size={16} /> Back to Dashboard
+        </Link>
+
+        {/* Header Hero */}
+        <section className="rounded-3xl border border-[#E8DCC4] bg-white p-8 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#A7C7E7] text-[#A0522D]">
+              <ClipboardList className="h-7 w-7" />
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-[#FFD700]">
+                Evaluation & Strengths
+              </p>
+              <h1 className="text-3xl font-extrabold tracking-tight text-[#A0522D]">
+                Student Learning Assessments
+              </h1>
+            </div>
+          </div>
+          <p className="mt-4 max-w-2xl text-sm leading-6 text-[#A0522D]/80">
+            Track child learning styles, academic goals, and submitted evaluation forms across your family.
+          </p>
+        </section>
+
+        {/* Assessments List */}
+        <section className="mt-8 space-y-6">
+          {childrenList.length > 0 ? (
+            childrenList.map((child) => {
+              const asm = assessmentList.find((a) => a.child_id === child.id);
+              const asmData = (asm?.assessment_data || asm?.answers || {}) as Record<
+                string,
+                any
+              >;
+              const isSubmitted =
+                asm?.status === "submitted" || asm?.status === "complete";
+              const isDraft =
+                asm?.status === "draft" || asm?.status === "in_progress";
+
+              return (
+                <div
+                  key={child.id}
+                  className="rounded-3xl border border-[#E8DCC4] bg-white p-7 shadow-sm transition hover:shadow-md"
+                >
+                  <div className="flex flex-col gap-4 border-b border-[#E8DCC4] pb-6 md:flex-row md:items-center md:justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#A7C7E7]/30 text-[#A0522D]">
+                        <UserRound className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <h2 className="text-xl font-bold text-[#A0522D]">
+                          {child.first_name} {child.last_name || ""}
+                        </h2>
+                        <p className="mt-0.5 text-xs text-[#A0522D]/70">
+                          Student Evaluation Profile
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      {isSubmitted ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#77DD77] bg-[#77DD77]/20 px-3.5 py-1.5 text-xs font-bold text-[#A0522D]">
+                          <CheckCircle2 size={14} /> Complete
+                        </span>
+                      ) : isDraft ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#A7C7E7]/30 px-3.5 py-1.5 text-xs font-bold text-[#A0522D]">
+                          <Clock size={14} /> In Progress
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FDF5E6] px-3.5 py-1.5 text-xs font-bold text-[#A0522D]/70 border border-[#E8DCC4]">
+                          Not Started
+                        </span>
+                      )}
+
+                      <Link
+                        href={`/dashboard/children/${child.id}/assessment`}
+                        className="rounded-xl bg-[#A0522D] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#844223]"
+                      >
+                        {asm ? "Open Assessment →" : "Start Assessment →"}
+                      </Link>
+                    </div>
+                  </div>
+
+                  {asm ? (
+                    <div className="mt-6 grid gap-6 md:grid-cols-3">
+                      <div className="rounded-2xl border border-[#E8DCC4] bg-[#FDF5E6] p-5">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-[#A0522D]/70">
+                          Learning Style
+                        </p>
+                        <p className="mt-2 text-xs font-bold text-[#A0522D]">
+                          {asmData.learning_style ||
+                            asmData.learning_preferences ||
+                            "Visual & Hands-on"}
+                        </p>
+                      </div>
+
+                      <div className="rounded-2xl border border-[#E8DCC4] bg-[#FDF5E6] p-5">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-[#A0522D]/70">
+                          Strengths & Hobbies
+                        </p>
+                        <p className="mt-2 text-xs font-bold text-[#A0522D]">
+                          {asmData.strengths ||
+                            asmData.interests ||
+                            "Creative thinking & problem solving"}
+                        </p>
+                      </div>
+
+                      <div className="rounded-2xl border border-[#E8DCC4] bg-[#FDF5E6] p-5">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-[#A0522D]/70">
+                          Last Updated
+                        </p>
+                        <p className="mt-2 text-xs font-bold text-[#A0522D]">
+                          {asm.updated_at
+                            ? new Date(asm.updated_at).toLocaleDateString()
+                            : "Recently"}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-6 rounded-2xl border border-dashed border-[#E8DCC4] bg-[#FDF5E6] p-6 text-center">
+                      <p className="text-xs text-[#A0522D]/70">
+                        No assessment data recorded for {child.first_name} yet.
+                      </p>
+                      <Link
+                        href={`/dashboard/children/${child.id}/assessment`}
+                        className="mt-3 inline-block text-xs font-bold text-[#A0522D] hover:underline"
+                      >
+                        Begin {child.first_name}'s Assessment →
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          ) : (
+            <div className="rounded-3xl border border-dashed border-[#E8DCC4] bg-white p-12 text-center">
+              <p className="font-bold text-[#A0522D]">No Children Registered</p>
+              <p className="mt-2 text-xs text-[#A0522D]/70">
+                Add your children to your family profile first to begin assessments.
+              </p>
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}

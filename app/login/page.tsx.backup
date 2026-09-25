@@ -1,284 +1,213 @@
 "use client";
 
-import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  Mail,
-  ShieldCheck,
-} from "lucide-react";
 import { useState } from "react";
-import Header from "@/components/site/Header";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Lock, Mail, Star, UserCheck } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
-  const [showPassword, setShowPassword] = useState(false);
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setErrorMsg("");
+
+    try {
+      const supabase = createClient();
+
+      if (isSignUp) {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: fullName,
+            },
+          },
+        });
+
+        if (error) throw error;
+
+        // Create profile entry
+        if (data.user) {
+          await supabase.from("profiles").upsert({
+            id: data.user.id,
+            full_name: fullName,
+            role: "parent",
+          });
+        }
+
+        router.push("/dashboard");
+        router.refresh();
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+        if (error) throw error;
+
+        router.push("/dashboard");
+        router.refresh();
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message || "Authentication failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <>
-      <Header />
+    <main className="min-h-screen bg-[#FDF5E6] px-6 py-12 text-[#24352d] flex flex-col justify-center items-center">
+      <div className="w-full max-w-md">
+        {/* Back Button */}
+        <Link
+          href="/"
+          className="mb-8 inline-flex items-center gap-2 text-xs font-bold text-[#A0522D] hover:underline"
+        >
+          <ArrowLeft size={16} /> Back to Homepage
+        </Link>
 
-      <main className="min-h-[calc(100vh-76px)] bg-[#f8f4ec] px-6 py-16 text-[#24352d] sm:py-20">
-        <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
-          {/* Left side */}
-          <section className="hidden lg:block">
-            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#8a6a45]">
-              Welcome back
+        {/* Login Card */}
+        <div className="rounded-3xl border border-[#E8DCC4] bg-white p-8 shadow-sm">
+          {/* Brand Logo & Header */}
+          <div className="text-center">
+            <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#A0522D]/30 bg-[#FDF5E6] p-2 shadow-sm overflow-hidden">
+              <img
+                src="/beaver-logo.png"
+                alt="The Beaver Den Logo"
+                className="h-full w-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+            </div>
+
+            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#FFD700]">
+              The Beaver Den
             </p>
 
-            <h1 className="mt-6 max-w-xl font-display text-4xl leading-[1.5] tracking-[-0.055em] xl:text-5xl">
-              COME BACK
-              <br />
-              <span className="text-[#8a6a45]">TO THE DEN.</span>
+            <h1 className="mt-1 text-2xl font-extrabold text-[#A0522D]">
+              {isSignUp ? "Create Your Account" : "Welcome Back"}
             </h1>
 
-            <p className="mt-7 max-w-lg text-base leading-8 text-[#59655e]">
-              Your homeschool plans, resources, saved finds, and everything
-              else you&apos;ve built with The Beaver Den are waiting for you.
+            <p className="mt-1 text-xs text-[#A0522D]/80">
+              {isSignUp
+                ? "Join The Beaver Den community and access your homeschool workspace."
+                : "Sign in to access your family dashboard, assessments, and blueprints."}
             </p>
+          </div>
 
-            <div className="mt-10 space-y-4">
-              <div className="flex items-start gap-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eee7da] text-[#30483b]">
-                  <ShieldCheck size={18} strokeWidth={1.6} />
-                </div>
+          {/* Error Notice */}
+          {errorMsg && (
+            <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-3 text-center text-xs font-bold text-red-600">
+              {errorMsg}
+            </div>
+          )}
 
-                <div>
-                  <p className="text-sm font-semibold text-[#30483b]">
-                    Your private Den
-                  </p>
-
-                  <p className="mt-1 text-xs leading-6 text-[#59655e]">
-                    Access your saved information and member-only resources.
-                  </p>
+          {/* Form */}
+          <form onSubmit={handleAuth} className="mt-6 space-y-4">
+            {isSignUp && (
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#A0522D]">
+                  Full Name
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Bria Smith"
+                    className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] pl-10 pr-4 py-3 text-xs text-[#A0522D] outline-none"
+                  />
+                  <UserCheck
+                    size={16}
+                    className="absolute left-3.5 top-3.5 text-[#A0522D]/60"
+                  />
                 </div>
               </div>
+            )}
 
-              <div className="flex items-start gap-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eee7da] text-[#30483b]">
-                  <LockKeyhole size={18} strokeWidth={1.6} />
-                </div>
-
-                <div>
-                  <p className="text-sm font-semibold text-[#30483b]">
-                    Built for members
-                  </p>
-
-                  <p className="mt-1 text-xs leading-6 text-[#59655e]">
-                    Your account will eventually connect to your personalized
-                    homeschool dashboard.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-12 border-l border-[#cfc4b3] pl-6">
-              <p className="font-display text-xs leading-7 tracking-[-0.02em] text-[#30483b]">
-                BUILD.
-                <br />
-                LEARN.
-                <br />
-                GROW.
-              </p>
-            </div>
-          </section>
-
-          {/* Login card */}
-          <section>
-            {/* Mobile heading */}
-            <div className="mb-10 lg:hidden">
-              <Link
-                href="/"
-                className="inline-flex items-center gap-2 text-xs font-semibold text-[#59655e] transition hover:text-[#30483b]"
-              >
-                <ArrowLeft size={14} />
-                Back to The Beaver Den
-              </Link>
-
-              <p className="mt-10 text-[10px] font-bold uppercase tracking-[0.3em] text-[#8a6a45]">
-                Welcome back
-              </p>
-
-              <h1 className="mt-5 font-display text-3xl leading-[1.5] tracking-[-0.05em]">
-                COME BACK
-                <br />
-                <span className="text-[#8a6a45]">TO THE DEN.</span>
-              </h1>
-            </div>
-
-            <div className="rounded-[2rem] bg-white p-7 shadow-xl shadow-[#24352d]/5 sm:p-10">
-              <div className="mx-auto max-w-md">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#30483b] text-white">
-                  <LockKeyhole size={20} strokeWidth={1.5} />
-                </div>
-
-                <h2 className="mt-7 font-display text-xl tracking-[-0.035em] sm:text-2xl">
-                  MEMBER LOGIN
-                </h2>
-
-                <p className="mt-3 text-sm leading-6 text-[#59655e]">
-                  Sign in to access your Beaver Den account.
-                </p>
-
-                <form
-                  onSubmit={handleSubmit}
-                  className="mt-8 space-y-5"
-                >
-                  {/* Email */}
-                  <div>
-                    <label
-                      htmlFor="email"
-                      className="mb-2 block text-[10px] font-bold uppercase tracking-[0.18em] text-[#59655e]"
-                    >
-                      Email address
-                    </label>
-
-                    <div className="relative">
-                      <Mail
-                        size={17}
-                        className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#8a8c83]"
-                      />
-
-                      <input
-                        id="email"
-                        type="email"
-                        autoComplete="email"
-                        value={email}
-                        onChange={(event) => setEmail(event.target.value)}
-                        placeholder="you@example.com"
-                        required
-                        className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] py-3.5 pl-11 pr-4 text-sm text-[#24352d] outline-none transition placeholder:text-[#aaa397] focus:border-[#30483b] focus:bg-white focus:ring-2 focus:ring-[#30483b]/10"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Password */}
-                  <div>
-                    <div className="mb-2 flex items-center justify-between gap-4">
-                      <label
-                        htmlFor="password"
-                        className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#59655e]"
-                      >
-                        Password
-                      </label>
-
-                      <button
-                        type="button"
-                        className="text-[10px] font-semibold text-[#8a6a45] transition hover:text-[#725638]"
-                      >
-                        Forgot password?
-                      </button>
-                    </div>
-
-                    <div className="relative">
-                      <LockKeyhole
-                        size={17}
-                        className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#8a8c83]"
-                      />
-
-                      <input
-                        id="password"
-                        type={showPassword ? "text" : "password"}
-                        autoComplete="current-password"
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        placeholder="Your password"
-                        required
-                        className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] py-3.5 pl-11 pr-12 text-sm text-[#24352d] outline-none transition placeholder:text-[#aaa397] focus:border-[#30483b] focus:bg-white focus:ring-2 focus:ring-[#30483b]/10"
-                      />
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setShowPassword((current) => !current)
-                        }
-                        aria-label={
-                          showPassword
-                            ? "Hide password"
-                            : "Show password"
-                        }
-                        className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-[#8a8c83] transition hover:bg-[#eee7da] hover:text-[#30483b]"
-                      >
-                        {showPassword ? (
-                          <EyeOff size={16} />
-                        ) : (
-                          <Eye size={16} />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Remember me */}
-                  <label className="flex cursor-pointer items-center gap-3">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 rounded border-[#cfc4b3] accent-[#30483b]"
-                    />
-
-                    <span className="text-xs text-[#59655e]">
-                      Keep me signed in
-                    </span>
-                  </label>
-
-                  {/* Submit */}
-                  <button
-                    type="submit"
-                    className="group flex w-full items-center justify-center gap-2 rounded-xl bg-[#30483b] px-5 py-3.5 text-sm font-semibold text-white shadow-md shadow-[#30483b]/10 transition-all hover:-translate-y-0.5 hover:bg-[#24382d] hover:shadow-lg"
-                  >
-                    Sign In
-                    <ArrowRight
-                      size={16}
-                      className="transition-transform group-hover:translate-x-1"
-                    />
-                  </button>
-                </form>
-
-                {/* Divider */}
-                <div className="my-8 flex items-center gap-4">
-                  <div className="h-px flex-1 bg-[#e8e1d6]" />
-
-                  <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#aaa397]">
-                    New to the Den?
-                  </span>
-
-                  <div className="h-px flex-1 bg-[#e8e1d6]" />
-                </div>
-
-                {/* Create account */}
-                <Link
-                  href="/homeschool/start-here"
-                  className="flex w-full items-center justify-center rounded-xl border border-[#30483b] px-5 py-3.5 text-sm font-semibold text-[#30483b] transition-all hover:bg-[#30483b] hover:text-white"
-                >
-                  Create Your Account
-                </Link>
-
-                <p className="mt-6 text-center text-[10px] leading-5 text-[#8a8c83]">
-                  Your account will give you access to the member experience
-                  as we build out The Beaver Den.
-                </p>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#A0522D]">
+                Email Address
+              </label>
+              <div className="relative">
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="bria@thebeaverden.com"
+                  className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] pl-10 pr-4 py-3 text-xs text-[#A0522D] outline-none"
+                />
+                <Mail
+                  size={16}
+                  className="absolute left-3.5 top-3.5 text-[#A0522D]/60"
+                />
               </div>
             </div>
 
-            <div className="mt-7 text-center">
-              <Link
-                href="/"
-                className="inline-flex items-center gap-2 text-xs font-semibold text-[#59655e] transition hover:text-[#30483b]"
-              >
-                <ArrowLeft size={14} />
-                Back to The Beaver Den
-              </Link>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#A0522D]">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] pl-10 pr-4 py-3 text-xs text-[#A0522D] outline-none"
+                />
+                <Lock
+                  size={16}
+                  className="absolute left-3.5 top-3.5 text-[#A0522D]/60"
+                />
+              </div>
             </div>
-          </section>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-xl bg-[#A0522D] py-3 text-xs font-bold text-white transition hover:bg-[#844223] disabled:opacity-50"
+            >
+              {loading
+                ? "Processing..."
+                : isSignUp
+                ? "Create Account"
+                : "Sign In"}
+            </button>
+          </form>
+
+          {/* Mode Switcher */}
+          <div className="mt-6 border-t border-[#E8DCC4] pt-4 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setIsSignUp(!isSignUp);
+                setErrorMsg("");
+              }}
+              className="text-xs font-bold text-[#A0522D] hover:underline"
+            >
+              {isSignUp
+                ? "Already have an account? Sign in"
+                : "Don't have an account? Sign up"}
+            </button>
+          </div>
         </div>
-      </main>
-    </>
+      </div>
+    </main>
   );
 }
