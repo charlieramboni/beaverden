@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Save, Send, Sparkles } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Save, Send } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function StudentAssessmentPage({
@@ -14,6 +14,8 @@ export default function StudentAssessmentPage({
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [successMsg, setSuccessMsg] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
   const [child, setChild] = useState<any>(null);
 
   const [learningStyle, setLearningStyle] = useState("Visual");
@@ -64,6 +66,9 @@ export default function StudentAssessmentPage({
 
   const handleSave = async (status: "draft" | "submitted") => {
     setSaving(true);
+    setErrorMsg("");
+    setSuccessMsg("");
+
     try {
       const supabase = createClient();
 
@@ -102,11 +107,21 @@ export default function StudentAssessmentPage({
         });
       }
 
-      router.push("/assessments");
-      router.refresh();
-    } catch (err) {
+      // Show success message
+      setSuccessMsg(
+        status === "submitted"
+          ? "Assessment submitted successfully! Redirecting to student profile..."
+          : "Draft saved successfully! Redirecting to student profile..."
+      );
+
+      // Redirect after 1.5s delay
+      setTimeout(() => {
+        router.push(`/dashboard/children/${params.id}`);
+        router.refresh();
+      }, 1500);
+    } catch (err: any) {
       console.error("Failed to save assessment:", err);
-    } finally {
+      setErrorMsg("Failed to save assessment. Please try again.");
       setSaving(false);
     }
   };
@@ -123,10 +138,10 @@ export default function StudentAssessmentPage({
     <main className="min-h-screen bg-[#FDF5E6] px-6 py-10 text-[#24352d]">
       <div className="mx-auto max-w-3xl">
         <Link
-          href="/assessments"
+          href={`/dashboard/children/${params.id}`}
           className="mb-8 inline-flex items-center gap-2 text-xs font-bold text-[#A0522D] hover:underline"
         >
-          <ArrowLeft size={16} /> Back to Assessments
+          <ArrowLeft size={16} /> Back to Student Profile
         </Link>
 
         <div className="rounded-3xl border border-[#E8DCC4] bg-white p-8 shadow-sm">
@@ -139,6 +154,21 @@ export default function StudentAssessmentPage({
           <p className="mt-2 text-xs text-[#A0522D]/80">
             Tell us how {child?.first_name || "your child"} learns best so Bria can craft their custom blueprint.
           </p>
+
+          {/* Success Banner */}
+          {successMsg && (
+            <div className="mt-6 flex items-center gap-3 rounded-2xl border border-[#77DD77] bg-[#77DD77]/20 p-4 text-xs font-bold text-[#A0522D]">
+              <CheckCircle2 size={18} className="shrink-0 text-[#A0522D]" />
+              <span>{successMsg}</span>
+            </div>
+          )}
+
+          {/* Error Banner */}
+          {errorMsg && (
+            <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-center text-xs font-bold text-red-600">
+              {errorMsg}
+            </div>
+          )}
 
           <form
             onSubmit={(e) => {
@@ -154,7 +184,7 @@ export default function StudentAssessmentPage({
               <select
                 value={learningStyle}
                 onChange={(e) => setLearningStyle(e.target.value)}
-                className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-4 py-3 text-xs text-[#A0522D] outline-none"
+                className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-4 py-3 text-xs font-bold text-[#A0522D] outline-none"
               >
                 <option value="Visual">Visual (Pictures, diagrams, reading)</option>
                 <option value="Auditory">Auditory (Read-alouds, discussions, audiobooks)</option>
@@ -211,7 +241,7 @@ export default function StudentAssessmentPage({
               <select
                 value={dailyRhythm}
                 onChange={(e) => setDailyRhythm(e.target.value)}
-                className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-4 py-3 text-xs text-[#A0522D] outline-none"
+                className="w-full rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-4 py-3 text-xs font-bold text-[#A0522D] outline-none"
               >
                 <option value="Morning Focused">Early Morning (Before noon)</option>
                 <option value="Mid-Day">Mid-Day / After Lunch</option>
@@ -238,7 +268,7 @@ export default function StudentAssessmentPage({
                 type="button"
                 disabled={saving}
                 onClick={() => handleSave("draft")}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-5 py-3 text-xs font-bold text-[#A0522D] transition hover:bg-white"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E8DCC4] bg-[#FDF5E6] px-5 py-3 text-xs font-bold text-[#A0522D] transition hover:bg-white disabled:opacity-50"
               >
                 <Save size={15} /> Save Draft
               </button>
@@ -246,7 +276,7 @@ export default function StudentAssessmentPage({
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#A0522D] px-6 py-3 text-xs font-bold text-white transition hover:bg-[#844223]"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#A0522D] px-6 py-3 text-xs font-bold text-white transition hover:bg-[#844223] disabled:opacity-50"
               >
                 <Send size={15} /> Submit Assessment
               </button>
