@@ -1,9 +1,12 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+export const dynamic = "force-dynamic";
+
+import { useState } from "react";
 import Link from "next/link";
+import { ArrowLeft, KeyRound, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import Header from "@/components/site/Header";
+
 
 export default function ResetPasswordPage() {
   const supabase = createClient();

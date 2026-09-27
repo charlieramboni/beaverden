@@ -114,7 +114,7 @@ export default function StudentAssessmentPage({
           : "Draft saved successfully! Redirecting to student profile..."
       );
 
-      // Redirect after 1.5s delay
+      // Redirect after 1.5s delay back to student profile
       setTimeout(() => {
         router.push(`/dashboard/children/${params.id}`);
         router.refresh();
