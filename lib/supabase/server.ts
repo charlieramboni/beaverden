@@ -4,10 +4,14 @@ import { cookies } from "next/headers";
 export async function createClient() {
   const cookieStore = await cookies();
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const supabaseUrl =
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    "https://bhssxrdemkdcxavmhgkn.supabase.co";
+
   const supabaseKey =
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    "sb_publishable_cIDpjJR1znMTBBTVnt2cOQ_Yh5TpK6p";
 
   return createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
@@ -20,7 +24,7 @@ export async function createClient() {
             cookieStore.set(name, value, options)
           );
         } catch {
-          // Handled in middleware
+          // Handled in middleware/server components
         }
       },
     },

@@ -1,16 +1,14 @@
 import { createBrowserClient } from "@supabase/ssr";
 
 export function createClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key =
+  const supabaseUrl =
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    "https://bhssxrdemkdcxavmhgkn.supabase.co";
+
+  const supabaseKey =
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    "sb_publishable_cIDpjJR1znMTBBTVnt2cOQ_Yh5TpK6p";
 
-  if (typeof window === "undefined" || !url || !key) {
-    return new Proxy({} as any, {
-      get: () => () => Promise.resolve({ data: null, error: null }),
-    });
-  }
-
-  return createBrowserClient(url, key);
+  return createBrowserClient(supabaseUrl, supabaseKey);
 }
