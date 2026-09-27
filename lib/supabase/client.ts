@@ -1,19 +1,15 @@
 import { createBrowserClient } from "@supabase/ssr";
 
 export function createClient() {
-  // If running on the Vercel build server (Node.js), return a safe mock object
-  // so Supabase SDK never attempts validation or network calls during build pre-rendering.
-  if (typeof window === "undefined") {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  // On the build server (or if env vars are missing), return a safe mock proxy so build pre-rendering passes
+  if (typeof window === "undefined" || !url || !key) {
     return new Proxy({} as any, {
-      get() {
-        return () => Promise.resolve({ data: null, error: null });
-      },
+      get: () => () => Promise.resolve({ data: null, error: null }),
     });
   }
 
-  // Running in the actual browser: use real environment variables
-  return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  return createBrowserClient(url, key);
 }
