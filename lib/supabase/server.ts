@@ -1,19 +1,18 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
+const SUPABASE_URL =
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  "https://bhssxrdemkdcxavmhgkn.supabase.co";
+
+const SUPABASE_ANON_KEY =
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJoc3N4cmRlbWtkY3hhdm1oZ2tuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgyOTkzNzQsImV4cCI6MjE0Mzg3NTM3NH0.3GyjfUlKZNXxUHo9JzTgPznJ7kOpjnZwY5gTxXUz7LE";
+
 export async function createClient() {
   const cookieStore = await cookies();
 
-  const supabaseUrl =
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    "https://bhssxrdemkdcxavmhgkn.supabase.co";
-
-  const supabaseKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    "sb_publishable_cIDpjJR1znMTBBTVnt2cOQ_Yh5TpK6p";
-
-  return createServerClient(supabaseUrl, supabaseKey, {
+  return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -24,7 +23,7 @@ export async function createClient() {
             cookieStore.set(name, value, options)
           );
         } catch {
-          // Handled in middleware/server components
+          // Handled in middleware / server components
         }
       },
     },
