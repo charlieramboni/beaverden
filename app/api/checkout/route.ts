@@ -1,44 +1,44 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: "2023-10-16" as any,
-});
+export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   try {
-    const { userId, childId } = await req.json();
+    const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
+    if (!stripeSecretKey) {
+      return NextResponse.json(
+        { error: "Stripe secret key is not configured." },
+        { status: 500 }
+      );
+    }
 
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+    const stripe = new Stripe(stripeSecretKey, {
+      apiVersion: "2023-10-16" as any,
+    });
+
+    const body = await req.json();
+    const { priceId, email } = body;
+
+    const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://beaverdenfts.site";
 
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       line_items: [
         {
-          price_data: {
-            currency: "usd",
-            product_data: {
-              name: "The Year Homeschool Bundle",
-              description:
-                "Complete curriculum roadmap, custom student blueprint, 1-on-1 consultation call with Bria, and year-round activity access.",
-            },
-            unit_amount: 29900, // \$299.00 USD (adjust price as needed)
-          },
+          price: priceId,
           quantity: 1,
         },
       ],
       mode: "payment",
-      success_url: `${siteUrl}/dashboard?payment=success`,
-      cancel_url: `${siteUrl}/dashboard?payment=cancelled`,
-      metadata: {
-        user_id: userId || "",
-        child_id: childId || "",
-      },
+      success_url: `${origin}/dashboard?payment=success`,
+      cancel_url: `${origin}/pricing`,
+      customer_email: email,
     });
 
     return NextResponse.json({ url: session.url });
-  } catch (err: any) {
-    console.error("Stripe Checkout Error:", err);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (error: any) {
+    console.error("Checkout API error:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
