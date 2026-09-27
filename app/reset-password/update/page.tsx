@@ -26,6 +26,7 @@ export default function UpdatePasswordPage() {
     setErrorMsg("");
 
     try {
+      // ✅ Instantiate inside handler so it only runs on button click in browser
       const supabase = createClient();
       const { error } = await supabase.auth.updateUser({
         password: password,
