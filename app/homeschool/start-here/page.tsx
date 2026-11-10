@@ -674,11 +674,11 @@ export default function StartHerePage() {
     setCurrentQuestion((prev) => prev - 1);
   }
 
-  function isAnswered() {
+      function isAnswered() {
     if (question.type === "text") {
-      return Boolean(answer?.trim());
+      return typeof answer === "string" ? Boolean(answer.trim()) : Boolean((answer as any)?.trim?.());
     }
-    return answer.length > 0;
+    return Array.isArray(answer) ? answer.length > 0 : Boolean(answer);
   }
 
   async function retrySave() {

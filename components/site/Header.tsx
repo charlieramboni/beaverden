@@ -50,7 +50,7 @@ export default function Header() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+} = supabase.auth.onAuthStateChange((_event: any, session: any) => {
       if (active) {
         setUser(session?.user ?? null);
         setAuthLoaded(true);
