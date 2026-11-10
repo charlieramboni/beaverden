@@ -675,10 +675,14 @@ export default function StartHerePage() {
   }
 
       function isAnswered() {
-    if (question.type === "text") {
-      return typeof answer === "string" ? Boolean(answer.trim()) : Boolean((answer as any)?.trim?.());
+    const raw: any = answer;
+    if (typeof raw === "string") {
+      return raw.trim().length > 0;
     }
-    return Array.isArray(answer) ? answer.length > 0 : Boolean(answer);
+    if (Array.isArray(raw)) {
+      return raw.length > 0;
+    }
+    return Boolean(raw);
   }
 
   async function retrySave() {
