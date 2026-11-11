@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -17,11 +17,13 @@ import {
   Sparkles,
   Star,
   Tag,
+  User,
   X,
   Smile,
   Compass,
 } from "lucide-react";
 import Header from "@/components/site/Header";
+import { createClient } from "@/lib/supabase/client";
 
 type Category =
   | "All"
@@ -85,7 +87,7 @@ const weeklySections: WeeklySection[] = [
 ];
 
 interface Article {
-  id: number;
+  id: number | string;
   category: Category;
   label: string;
   title: string;
@@ -236,11 +238,56 @@ export default function JournalPage() {
   const [subscribed, setSubscribed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
-  const [likedArticles, setLikedArticles] = useState<Record<number, boolean>>({});
+  const [likedArticles, setLikedArticles] = useState<Record<number | string, boolean>>({});
+  const [dbArticles, setDbArticles] = useState<Article[]>([]);
+  const [imageError, setImageError] = useState(false);
+
+  useEffect(() => {
+    async function fetchDbPosts() {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from("journal_posts")
+          .select("*")
+          .eq("published", true)
+          .order("created_at", { ascending: false });
+
+        if (data && data.length > 0) {
+          const formatted: Article[] = data.map((post: any) => ({
+            id: post.id,
+            category: post.category as Category,
+            label: post.label || "HOMESCHOOL",
+            title: post.title,
+            subtitle: post.excerpt,
+            excerpt: post.excerpt,
+            content: typeof post.content === "string" ? [post.content] : post.content,
+            date: new Date(post.created_at).toLocaleDateString("en-US", {
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+            }),
+            readTime: post.read_time || "5 min read",
+            featured: Boolean(post.featured),
+            likes: 0,
+            icon: CalendarDays,
+          }));
+          setDbArticles(formatted);
+        }
+      } catch (err) {
+        console.error("Error fetching journal posts:", err);
+      }
+    }
+    fetchDbPosts();
+  }, []);
+
+  // Combine live database articles with static fallbacks
+  const allArticles = useMemo(() => {
+    return [...dbArticles, ...articles];
+  }, [dbArticles]);
 
   // Filtered stories based on category & search input
   const filteredStories = useMemo(() => {
-    return articles.filter((article) => {
+    return allArticles.filter((article) => {
       const matchesCategory =
         activeCategory === "All" || article.category === activeCategory;
       const matchesSearch =
@@ -250,9 +297,11 @@ export default function JournalPage() {
         article.label.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesCategory && matchesSearch;
     });
-  }, [activeCategory, searchQuery]);
+  }, [activeCategory, searchQuery, allArticles]);
 
-  const featuredStories = articles.filter((article) => article.featured);
+  const featuredStories = useMemo(() => {
+    return allArticles.filter((article) => article.featured);
+  }, [allArticles]);
 
   const activeWeeklySection =
     weeklySections.find((section) => section.id === activeWeekSection) ??
@@ -271,7 +320,7 @@ export default function JournalPage() {
     );
   };
 
-  const toggleLike = (id: number) => {
+  const toggleLike = (id: number | string) => {
     setLikedArticles((prev) => ({
       ...prev,
       [id]: !prev[id],
@@ -308,25 +357,26 @@ export default function JournalPage() {
       <Header />
 
       <main className="bg-[#f8f4ec] text-[#24352d]">
-        {/* Hero Section */}
-        <section className="relative overflow-hidden px-6 pb-20 pt-20 sm:pb-24 sm:pt-28">
+        {/* Hero Section with Bria's Bio & Photo (Version 4: Lifted Top Padding & Top-Aligned Layout) */}
+        <section className="relative overflow-hidden px-6 pb-14 pt-8 sm:pb-16 sm:pt-12">
           <div className="pointer-events-none absolute -left-40 top-0 h-[30rem] w-[30rem] rounded-full bg-[#d9c7a9]/20 blur-3xl" />
           <div className="pointer-events-none absolute -right-40 top-20 h-[28rem] w-[28rem] rounded-full bg-[#b8c9bd]/20 blur-3xl" />
 
           <div className="relative mx-auto max-w-7xl">
-            <div className="grid items-end gap-10 lg:grid-cols-[1.15fr_0.85fr]">
-              <div>
+            <div className="grid items-start gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+              {/* Left Bio + Intro */}
+              <div className="lg:pt-2">
                 <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#8a6a45] sm:text-xs">
                   Bria&apos;s Journal · Life Inside The Den
                 </p>
 
-                <h1 className="mt-6 max-w-4xl font-display text-4xl leading-[1.45] tracking-[-0.055em] sm:text-5xl lg:text-6xl">
+                <h1 className="mt-3 max-w-4xl font-display text-4xl leading-[1.35] tracking-[-0.055em] sm:text-5xl lg:text-6xl">
                   LIFE INSIDE
                   <br />
                   <span className="text-[#8a6a45]">THE DEN.</span>
                 </h1>
 
-                <p className="mx-auto mt-8 max-w-2xl text-base leading-8 text-[#59655e] sm:text-lg lg:mx-0">
+                <p className="mt-5 max-w-xl text-base leading-8 text-[#59655e] sm:text-lg">
                   Welcome to my space! I&apos;m Bria—content creator, homeschool planner,
                   and mom. This is where I share our real family rhythm, interest-led
                   learning ideas, self-care routines, home organization, and the
@@ -334,16 +384,47 @@ export default function JournalPage() {
                 </p>
               </div>
 
-              <div className="lg:pb-2">
-                <div className="border-l border-[#cfc4b3] pl-6 sm:pl-8">
-                  <p className="font-display text-sm leading-[1.8] tracking-[-0.02em] text-[#30483b]">
+              {/* Right Profile Photo Card (Portrait Aspect Ratio + Top-Focused Alignment) */}
+              <div className="space-y-6">
+                <div className="relative mx-auto max-w-sm overflow-hidden rounded-[2.5rem] border-4 border-white bg-[#eee7da] shadow-xl sm:max-w-none">
+                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#eee7da]">
+                    {!imageError ? (
+                      <img
+                        src="/bria.jpg"
+                        alt="Bria - The Beaver Den Creator"
+                        onError={() => setImageError(true)}
+                        className="h-full w-full object-cover object-top"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center bg-[#30483b] p-6 text-center text-white">
+                        <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-[#8a6a45] shadow-inner">
+                          <User size={32} />
+                        </div>
+                        <p className="font-display text-lg tracking-wide">BRIA</p>
+                        <p className="mt-1 text-xs text-[#d9c7a9]">
+                          Place bria.jpg in the public/ folder
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                  <div className="bg-white p-4 text-center">
+                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#8a6a45]">
+                      Bria
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#59655e]">
+                      Content Creator, Homeschool Planner &amp; Mom
+                    </p>
+                  </div>
+                </div>
+
+                <div className="border-l-2 border-[#8a6a45] pl-6 sm:pl-8">
+                  <p className="font-display text-xs uppercase leading-[1.8] tracking-[0.05em] text-[#30483b]">
                     THIS ISN&apos;T A PERFECT-PICTURE BLOG.
                   </p>
 
-                  <p className="mt-4 text-sm leading-7 text-[#59655e]">
+                  <p className="mt-2 text-xs leading-6 text-[#59655e]">
                     It&apos;s a window into what we&apos;re actually doing. What works. What
-                    doesn&apos;t. What we&apos;re learning. And how we adapt our homeschool plans so
-                    they fit real family life.
+                    doesn&apos;t. What we&apos;re learning. And how we adapt our homeschool plans.
                   </p>
                 </div>
               </div>
@@ -473,7 +554,7 @@ export default function JournalPage() {
                 </p>
 
                 <div className="mt-6 rounded-xl bg-[#eee7da]/70 p-4 border-l-4 border-[#8a6a45]">
-                  <p className="text-xs font-bold text-[#8a6a45] uppercase tracking-wider">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#8a6a45]">
                     Bria&apos;s Takeaway
                   </p>
                   <p className="mt-1 text-xs italic text-[#30483b]">
@@ -562,7 +643,7 @@ export default function JournalPage() {
                     </p>
 
                     <p className="mt-2 text-xs text-[#59655e] max-w-xs">
-                      {featuredStories[featuredIndex].subtitle}
+                      {featuredStories[featuredIndex]?.subtitle}
                     </p>
                   </div>
 
@@ -570,29 +651,29 @@ export default function JournalPage() {
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-4">
                         <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#8a6a45]">
-                          {featuredStories[featuredIndex].label}
+                          {featuredStories[featuredIndex]?.label}
                         </span>
 
                         <span className="text-[9px] text-[#8a8c83]">
-                          {featuredStories[featuredIndex].date}
+                          {featuredStories[featuredIndex]?.date}
                         </span>
                       </div>
 
                       <h3 className="mt-6 max-w-2xl font-display text-xl leading-[1.6] tracking-[-0.035em] sm:text-2xl text-[#24352d]">
-                        {featuredStories[featuredIndex].title}
+                        {featuredStories[featuredIndex]?.title}
                       </h3>
 
                       <p className="mt-4 max-w-2xl text-sm leading-7 text-[#59655e] sm:text-base">
-                        {featuredStories[featuredIndex].excerpt}
+                        {featuredStories[featuredIndex]?.excerpt}
                       </p>
 
-                      {featuredStories[featuredIndex].briaTip && (
+                      {featuredStories[featuredIndex]?.briaTip && (
                         <div className="mt-6 rounded-xl bg-[#faf8f3] p-4 border-l-4 border-[#8a6a45]">
-                          <p className="text-xs font-bold text-[#8a6a45] uppercase tracking-wider">
+                          <p className="text-xs font-bold uppercase tracking-wider text-[#8a6a45]">
                             Bria&apos;s Tip
                           </p>
                           <p className="mt-1 text-xs text-[#59655e]">
-                            {featuredStories[featuredIndex].briaTip}
+                            {featuredStories[featuredIndex]?.briaTip}
                           </p>
                         </div>
                       )}
@@ -600,7 +681,7 @@ export default function JournalPage() {
 
                     <div className="mt-8 flex items-center justify-between border-t border-[#e8e1d6] pt-6">
                       <span className="text-xs text-[#8a8c83]">
-                        {featuredStories[featuredIndex].readTime}
+                        {featuredStories[featuredIndex]?.readTime}
                       </span>
 
                       <button
@@ -645,7 +726,7 @@ export default function JournalPage() {
 
             <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {filteredStories.map((story) => {
-                const StoryIcon = story.icon;
+                const StoryIcon = story.icon || BookOpen;
                 const isLiked = likedArticles[story.id];
 
                 return (
@@ -709,7 +790,7 @@ export default function JournalPage() {
             </div>
 
             {filteredStories.length === 0 && (
-              <div className="mt-10 rounded-[2rem] bg-white p-12 text-center">
+              <div className="mt-10 rounded-[2rem] bg-[#f8f4ec] p-12 text-center">
                 <p className="font-display text-sm text-[#30483b]">NO ARTICLES FOUND.</p>
                 <p className="mt-3 text-sm text-[#59655e]">
                   Try adjusting your search query or selecting a different category tab.
@@ -765,7 +846,7 @@ export default function JournalPage() {
 
               {selectedArticle.briaTip && (
                 <div className="mt-8 rounded-2xl bg-[#eee7da] p-6 border-l-4 border-[#8a6a45]">
-                  <p className="text-xs font-bold text-[#8a6a45] uppercase tracking-wider">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#8a6a45]">
                     Bria&apos;s Pro-Tip
                   </p>
                   <p className="mt-2 text-sm leading-6 text-[#30483b]">
