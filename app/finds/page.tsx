@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -31,7 +31,7 @@ type Product = {
   badge?: string;
 };
 
-const defaultAffiliateProducts: Product[] = [
+const affiliateProducts: Product[] = [
   {
     id: "1",
     pillar: "School Org",
@@ -89,7 +89,7 @@ export default function FindsPage() {
   const [dbProducts, setDbProducts] = useState<Product[]>([]);
 
   useEffect(() => {
-    async function fetchFinds() {
+    async function fetchDbFinds() {
       try {
         const supabase = createClient();
         const { data, error } = await supabase
@@ -100,7 +100,7 @@ export default function FindsPage() {
 
         if (data && data.length > 0) {
           const formatted: Product[] = data.map((item: any) => ({
-            id: item.id,
+            id: String(item.id),
             pillar: item.pillar as Pillar,
             eyebrow: item.eyebrow || "RECOMMENDED FIND",
             title: item.title,
@@ -113,20 +113,19 @@ export default function FindsPage() {
           setDbProducts(formatted);
         }
       } catch (err) {
-        console.error("Error loading finds products from Supabase:", err);
+        console.error("Error fetching finds products from Supabase:", err);
       }
     }
-    fetchFinds();
+    fetchDbFinds();
   }, []);
 
   const allProducts = useMemo(() => {
-    return dbProducts.length > 0 ? [...dbProducts, ...defaultAffiliateProducts] : defaultAffiliateProducts;
+    return [...dbProducts, ...affiliateProducts];
   }, [dbProducts]);
 
   const filteredProducts = useMemo(() => {
-    return activePillar === "All"
-      ? allProducts
-      : allProducts.filter((p) => p.pillar === activePillar);
+    if (activePillar === "All") return allProducts;
+    return allProducts.filter((p) => p.pillar === activePillar);
   }, [activePillar, allProducts]);
 
   const handleSubscribe = async (e: React.FormEvent) => {
@@ -211,7 +210,7 @@ export default function FindsPage() {
 
                     <div className="mt-2 flex items-center gap-2">
                       <div className="flex text-[#8a6a45]">
-                        {Array.from({ length: product.rating || 5 }).map((_, i) => (
+                        {Array.from({ length: 5 }).map((_, i) => (
                           <Star key={i} size={14} fill="currentColor" />
                         ))}
                       </div>

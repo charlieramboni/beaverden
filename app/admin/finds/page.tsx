@@ -1,398 +1,285 @@
-"use client";
-
-import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Edit3, ExternalLink, Loader2, Plus, Save, ShoppingBag, Trash2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { ArrowLeft, ExternalLink, Plus, ShoppingBag, Star, Tag, Trash2 } from "lucide-react";
 
-type Find = {
-  id: string;
-  pillar: string;
-  eyebrow: string | null;
-  title: string;
-  price: string | null;
-  rating: number | null;
-  description: string | null;
-  amazon_url: string;
-  badge: string | null;
-  published: boolean;
-  created_at: string;
-};
+export default async function AdminFindsPage() {
+  const supabase = await createClient();
 
-const PILLARS = ["Bria's Picks", "Home", "School Org", "Lexx's Picks"];
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-const EMPTY: Partial<Find> = {
-  pillar: "Bria's Picks",
-  eyebrow: "",
-  title: "",
-  price: "",
-  rating: 5,
-  description: "",
-  amazon_url: "",
-  badge: "",
-  published: true,
-};
-
-export default function AdminFindsPage() {
-  const supabase = useMemo(() => createClient(), []);
-
-  const [finds, setFinds] = useState<Find[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [editing, setEditing] = useState<Partial<Find> | null>(null);
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
-
-  async function fetchFinds() {
-    setLoading(true);
-    const { data, error } = await supabase
-      .from("finds")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching finds:", error);
-      setMessage({
-        type: "error",
-        text: "Could not load Finds. Make sure the finds table SQL has been run.",
-      });
-    } else {
-      setFinds(data || []);
-    }
-    setLoading(false);
+  if (!user) {
+    redirect("/login");
   }
 
-  useEffect(() => {
-    fetchFinds();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single();
 
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    if (!editing?.title?.trim() || !editing?.amazon_url?.trim()) return;
-
-    if (!/^https?:\/\//i.test(editing.amazon_url.trim())) {
-      setMessage({ type: "error", text: "The product link must start with https://" });
-      return;
-    }
-
-    setSaving(true);
-    setMessage(null);
-
-    const row = {
-      pillar: editing.pillar || "Bria's Picks",
-      eyebrow: editing.eyebrow?.trim() || null,
-      title: editing.title.trim(),
-      price: editing.price?.trim() || null,
-      rating: editing.rating ?? 5,
-      description: editing.description?.trim() || null,
-      amazon_url: editing.amazon_url.trim(),
-      badge: editing.badge?.trim() || null,
-      published: editing.published ?? true,
-      updated_at: new Date().toISOString(),
-    };
-
-    const { error } = editing.id
-      ? await supabase.from("finds").update(row).eq("id", editing.id)
-      : await supabase.from("finds").insert(row);
-
-    if (error) {
-      setMessage({ type: "error", text: error.message || "Failed to save." });
-    } else {
-      setMessage({ type: "success", text: editing.id ? "Find updated." : "Find added." });
-      setEditing(null);
-      fetchFinds();
-    }
-    setSaving(false);
+  if (!profile || !["admin", "staff"].includes(profile.role)) {
+    redirect("/dashboard");
   }
 
-  async function togglePublished(item: Find) {
-    const { error } = await supabase
-      .from("finds")
-      .update({ published: !item.published, updated_at: new Date().toISOString() })
-      .eq("id", item.id);
-    if (error) {
-      setMessage({ type: "error", text: "Failed to update." });
-    } else {
-      fetchFinds();
+  // Fetch all affiliate products for staff management
+  const { data: products } = await supabase
+    .from("finds_products")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  async function createProduct(formData: FormData) {
+    "use server";
+    const supabaseClient = await createClient();
+
+    const title = String(formData.get("title") || "").trim();
+    const pillar = String(formData.get("pillar") || "Bria's Picks");
+    const eyebrow = String(formData.get("eyebrow") || "RECOMMENDED FIND").toUpperCase().trim();
+    const price = String(formData.get("price") || "$19.99").trim();
+    const rating = Number(formData.get("rating") || 5);
+    const description = String(formData.get("description") || "").trim();
+    const amazonUrl = String(formData.get("amazon_url") || "").trim();
+    const badge = String(formData.get("badge") || "").trim();
+
+    if (!title || !description || !amazonUrl) {
+      throw new Error("Title, description, and Amazon URL are required.");
     }
+
+    const { error: insertError } = await supabaseClient.from("finds_products").insert({
+      title,
+      pillar,
+      eyebrow,
+      price,
+      rating,
+      description,
+      amazon_url: amazonUrl,
+      badge: badge || null,
+      published: true,
+    });
+
+    if (insertError) {
+      throw new Error(`Failed to add product: ${insertError.message}`);
+    }
+
+    revalidatePath("/finds");
+    revalidatePath("/admin/finds");
+    redirect("/admin/finds");
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm("Delete this find? This cannot be undone.")) return;
-    const { error } = await supabase.from("finds").delete().eq("id", id);
-    if (error) {
-      setMessage({ type: "error", text: "Failed to delete." });
-    } else {
-      setMessage({ type: "success", text: "Find deleted." });
-      fetchFinds();
-    }
-  }
+  async function deleteProduct(formData: FormData) {
+    "use server";
+    const productId = String(formData.get("product_id"));
+    const supabaseClient = await createClient();
 
-  const inputClass =
-    "w-full rounded-xl border border-den-border bg-den-paper p-3 text-sm outline-none focus:border-den-forest";
+    await supabaseClient.from("finds_products").delete().eq("id", productId);
+
+    revalidatePath("/finds");
+    revalidatePath("/admin/finds");
+  }
 
   return (
-    <main className="min-h-screen bg-den-paper px-6 py-10 text-den-dark">
-      <div className="mx-auto max-w-6xl space-y-8">
+    <main className="min-h-screen bg-[#f8f4ec] px-6 py-10 text-[#24352d]">
+      <div className="mx-auto max-w-5xl">
+        {/* Navigation */}
         <Link
           href="/admin"
-          className="inline-flex items-center gap-2 text-sm font-bold text-den-forest hover:underline"
+          className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-[#8a6a45] transition hover:text-[#30483b]"
         >
           <ArrowLeft size={16} /> Back to Admin Dashboard
         </Link>
 
-        <div className="flex flex-col gap-4 rounded-3xl border border-den-border bg-white p-8 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-den-terracotta/10 px-3 py-1 text-xs font-bold text-den-terracotta">
-              <ShoppingBag size={14} /> Den Finds
-            </span>
-            <h1 className="mt-3 font-display text-xl font-bold text-den-forest sm:text-2xl">
-              Manage Finds
-            </h1>
-            <p className="mt-2 text-sm text-den-muted">
-              Add Amazon affiliate products. Published items appear on the public Finds page.
-            </p>
+        {/* Header */}
+        <div className="rounded-3xl border border-[#d9c7a9]/60 bg-white p-8 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#30483b] text-white">
+              <ShoppingBag size={26} />
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8a6a45]">
+                Affiliate Management
+              </p>
+              <h1 className="text-3xl font-bold tracking-tight text-[#30483b]">
+                Den Finds Product Manager
+              </h1>
+            </div>
           </div>
-
-          <button
-            onClick={() => setEditing({ ...EMPTY })}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-den-forest px-5 py-3 text-sm font-bold text-white transition hover:bg-den-dark"
-          >
-            <Plus size={16} /> Add a Find
-          </button>
+          <p className="mt-3 text-base leading-7 text-[#59655e]">
+            Add, update, and manage Amazon affiliate recommendations for household items, homeschool supplies, beauty picks, and kid toys.
+          </p>
         </div>
 
-        {message && (
-          <div
-            className={`rounded-2xl border p-4 text-sm font-medium ${
-              message.type === "success"
-                ? "border-green-200 bg-green-50 text-green-800"
-                : "border-red-200 bg-red-50 text-red-700"
-            }`}
-          >
-            {message.text}
+        {/* Create Product Form */}
+        <section className="mt-8 rounded-3xl border border-[#d9c7a9]/60 bg-white p-8 shadow-sm">
+          <div className="mb-6 flex items-center gap-3">
+            <Tag className="text-[#8a6a45]" size={22} />
+            <h2 className="text-xl font-bold text-[#30483b]">Add New Recommended Product</h2>
           </div>
-        )}
 
-        {editing && (
-          <section className="space-y-6 rounded-3xl border border-den-border bg-white p-8 shadow-md">
-            <h2 className="text-lg font-bold text-den-forest">
-              {editing.id ? "Edit Find" : "Add a New Find"}
-            </h2>
-
-            <form onSubmit={handleSave} className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-sm font-bold text-den-forest">
-                    Product name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editing.title || ""}
-                    onChange={(e) => setEditing({ ...editing, title: e.target.value })}
-                    placeholder="e.g. Magnetic Daily Schedule Board"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-bold text-den-forest">Section</label>
-                  <select
-                    value={editing.pillar || "Bria's Picks"}
-                    onChange={(e) => setEditing({ ...editing, pillar: e.target.value })}
-                    className={inputClass}
-                  >
-                    {PILLARS.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
+          <form action={createProduct} className="space-y-6">
+            <div className="grid gap-6 md:grid-cols-2">
               <div>
-                <label className="mb-1 block text-sm font-bold text-den-forest">
-                  Amazon affiliate link
+                <label className="mb-2 block text-sm font-semibold text-[#30483b]">
+                  Product Title
                 </label>
                 <input
-                  type="url"
+                  name="title"
+                  type="text"
                   required
-                  value={editing.amazon_url || ""}
-                  onChange={(e) => setEditing({ ...editing, amazon_url: e.target.value })}
-                  placeholder="https://www.amazon.com/dp/..."
-                  className={inputClass}
+                  placeholder="e.g. Bamboo Adjustable Book Stand"
+                  className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-4 py-3 text-sm outline-none focus:border-[#30483b]"
                 />
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div>
-                  <label className="mb-1 block text-sm font-bold text-den-forest">Price</label>
-                  <input
-                    type="text"
-                    value={editing.price || ""}
-                    onChange={(e) => setEditing({ ...editing, price: e.target.value })}
-                    placeholder="$24.99"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-bold text-den-forest">
-                    Category label
-                  </label>
-                  <input
-                    type="text"
-                    value={editing.eyebrow || ""}
-                    onChange={(e) => setEditing({ ...editing, eyebrow: e.target.value })}
-                    placeholder="SCHOOL ORGANIZATION"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-bold text-den-forest">
-                    Badge (optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={editing.badge || ""}
-                    onChange={(e) => setEditing({ ...editing, badge: e.target.value })}
-                    placeholder="Bria's Top Pick"
-                    className={inputClass}
-                  />
-                </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-bold text-den-forest">
-                  Why you love it
+                <label className="mb-2 block text-sm font-semibold text-[#30483b]">
+                  Pillar / Category
                 </label>
-                <textarea
-                  rows={3}
-                  value={editing.description || ""}
-                  onChange={(e) => setEditing({ ...editing, description: e.target.value })}
-                  placeholder="A short, honest description..."
-                  className={inputClass}
+                <select
+                  name="pillar"
+                  defaultValue="Bria's Picks"
+                  className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-4 py-3 text-sm outline-none focus:border-[#30483b]"
+                >
+                  <option value="Bria's Picks">Bria's Picks</option>
+                  <option value="Home">Home</option>
+                  <option value="School Org">School Org</option>
+                  <option value="Lexx's Picks">Lexx's Picks</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-3">
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-[#30483b]">
+                  Eyebrow Category Label
+                </label>
+                <input
+                  name="eyebrow"
+                  type="text"
+                  defaultValue="SCHOOL ORGANIZATION"
+                  placeholder="e.g. HOME & KITCHEN"
+                  className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-4 py-3 text-sm outline-none focus:border-[#30483b]"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-6">
-                <div className="flex items-center gap-2">
-                  <label className="text-sm font-bold text-den-forest">Rating</label>
-                  <select
-                    value={editing.rating ?? 5}
-                    onChange={(e) => setEditing({ ...editing, rating: Number(e.target.value) })}
-                    className="rounded-xl border border-den-border bg-den-paper p-2 text-sm outline-none"
-                  >
-                    {[5, 4, 3, 2, 1].map((n) => (
-                      <option key={n} value={n}>
-                        {n} {n === 1 ? "star" : "stars"}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
-                  <input
-                    type="checkbox"
-                    checked={editing.published ?? true}
-                    onChange={(e) => setEditing({ ...editing, published: e.target.checked })}
-                    className="h-4 w-4 rounded accent-[#30483b]"
-                  />
-                  Published (visible on the Finds page)
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-[#30483b]">
+                  Display Price
                 </label>
+                <input
+                  name="price"
+                  type="text"
+                  defaultValue="$24.99"
+                  placeholder="e.g. $24.99"
+                  className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-4 py-3 text-sm outline-none focus:border-[#30483b]"
+                />
               </div>
 
-              <div className="flex justify-end gap-3 border-t border-den-border pt-4">
-                <button
-                  type="button"
-                  onClick={() => setEditing(null)}
-                  className="rounded-xl border border-den-border px-5 py-2.5 text-sm font-bold text-den-muted hover:bg-den-paper"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-xl bg-den-forest px-6 py-2.5 text-sm font-bold text-white hover:bg-den-dark disabled:opacity-50"
-                >
-                  {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                  Save Find
-                </button>
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-[#30483b]">
+                  Badge / Tag (Optional)
+                </label>
+                <input
+                  name="badge"
+                  type="text"
+                  placeholder="e.g. Bria's Top Pick"
+                  className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-4 py-3 text-sm outline-none focus:border-[#30483b]"
+                />
               </div>
-            </form>
-          </section>
-        )}
-
-        <section className="space-y-4 rounded-3xl border border-den-border bg-white p-8 shadow-sm">
-          <h2 className="text-base font-bold text-den-forest">All Finds ({finds.length})</h2>
-
-          {loading ? (
-            <div className="flex justify-center p-8">
-              <Loader2 className="h-6 w-6 animate-spin text-den-forest" />
             </div>
-          ) : finds.length > 0 ? (
-            <div className="space-y-3">
-              {finds.map((item) => (
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-[#30483b]">
+                Amazon Affiliate URL
+              </label>
+              <input
+                name="amazon_url"
+                type="url"
+                required
+                placeholder="https://amazon.com or affiliate link"
+                className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-4 py-3 text-sm outline-none focus:border-[#30483b]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-[#30483b]">
+                Product Description & Why We Love It
+              </label>
+              <textarea
+                name="description"
+                rows={4}
+                required
+                placeholder="Explain why this product earned its spot in your home..."
+                className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] p-4 text-sm leading-6 outline-none focus:border-[#30483b]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#30483b] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#24352d]"
+            >
+              <Plus size={18} /> Add Product to Finds
+            </button>
+          </form>
+        </section>
+
+        {/* Existing Products List */}
+        <section className="mt-8 rounded-3xl border border-[#d9c7a9]/60 bg-white p-8 shadow-sm">
+          <h2 className="text-xl font-bold text-[#30483b]">Active Den Finds</h2>
+
+          {products && products.length > 0 ? (
+            <div className="mt-6 space-y-4">
+              {products.map((product) => (
                 <div
-                  key={item.id}
-                  className="flex flex-col gap-3 rounded-2xl border border-den-border bg-den-paper p-4 sm:flex-row sm:items-center sm:justify-between"
+                  key={product.id}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[#e6dfd4] bg-[#fcfaf7] p-5"
                 >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-den-forest">{item.title}</span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                          item.published
-                            ? "bg-green-100 text-green-800"
-                            : "bg-gray-100 text-gray-700"
-                        }`}
-                      >
-                        {item.published ? "Live" : "Hidden"}
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#8a6a45]">
+                        {product.pillar} • {product.eyebrow}
                       </span>
+                      {product.badge && (
+                        <span className="rounded-full bg-[#eee7da] px-2.5 py-0.5 text-[10px] font-semibold text-[#30483b]">
+                          {product.badge}
+                        </span>
+                      )}
                     </div>
-                    <p className="text-sm text-den-muted">
-                      {item.pillar}
-                      {item.price ? ` · ${item.price}` : ""}
-                    </p>
+                    <h3 className="mt-1 font-semibold text-[#30483b]">{product.title}</h3>
+                    <p className="mt-1 text-xs text-[#59655e] line-clamp-1">{product.description}</p>
+                    <p className="mt-1 text-xs font-bold text-[#8a6a45]">{product.price}</p>
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-3">
                     <a
-                      href={item.amazon_url}
+                      href={product.amazon_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-xl border border-den-border bg-white px-3 py-1.5 text-sm font-bold text-den-muted hover:bg-den-paper"
+                      className="rounded-xl border border-[#ddd5c8] p-2.5 text-[#30483b] transition hover:bg-[#eee7da]"
+                      title="Test Link"
                     >
-                      <ExternalLink size={13} /> Test link
+                      <ExternalLink size={16} />
                     </a>
-                    <button
-                      onClick={() => togglePublished(item)}
-                      className="rounded-xl border border-den-border bg-white px-3 py-1.5 text-sm font-bold text-den-muted hover:bg-den-paper"
-                    >
-                      {item.published ? "Hide" : "Publish"}
-                    </button>
-                    <button
-                      onClick={() => setEditing(item)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-den-border bg-white px-3 py-1.5 text-sm font-bold text-den-forest hover:bg-den-paper"
-                    >
-                      <Edit3 size={13} /> Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(item.id)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-sm font-bold text-red-600 hover:bg-red-100"
-                    >
-                      <Trash2 size={13} /> Delete
-                    </button>
+
+                    <form action={deleteProduct}>
+                      <input type="hidden" name="product_id" value={product.id} />
+                      <button
+                        type="submit"
+                        className="rounded-xl border border-red-200 p-2.5 text-red-600 transition hover:bg-red-50"
+                        title="Delete Product"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </form>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="p-6 text-center text-sm italic text-den-muted">
-              No finds yet. Click &quot;Add a Find&quot; to add your first product.
+            <p className="mt-4 text-sm text-[#59655e]">
+              No products saved in Supabase yet. Add your first item using the form above!
             </p>
           )}
         </section>
