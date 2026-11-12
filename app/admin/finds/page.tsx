@@ -101,7 +101,7 @@ export default async function AdminFindsPage() {
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8a6a45]">
                 Affiliate Management
               </p>
-              <h1 className="text-3xl font-bold tracking-tight text-[#30483b]">
+              <h1 className="mt-1 font-display text-xl leading-snug text-[#30483b] sm:text-2xl">
                 Den Finds Product Manager
               </h1>
             </div>
@@ -115,7 +115,9 @@ export default async function AdminFindsPage() {
         <section className="mt-8 rounded-3xl border border-[#d9c7a9]/60 bg-white p-8 shadow-sm">
           <div className="mb-6 flex items-center gap-3">
             <Tag className="text-[#8a6a45]" size={22} />
-            <h2 className="text-xl font-bold text-[#30483b]">Add New Recommended Product</h2>
+            <h2 className="font-display text-sm leading-snug text-[#30483b] sm:text-base">
+              Add New Recommended Product
+            </h2>
           </div>
 
           <form action={createProduct} className="space-y-6">
@@ -142,10 +144,10 @@ export default async function AdminFindsPage() {
                   defaultValue="Bria's Picks"
                   className="w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-4 py-3 text-sm outline-none focus:border-[#30483b]"
                 >
-                  <option value="Bria's Picks">Bria's Picks</option>
+                  <option value="Bria's Picks">Bria&apos;s Picks</option>
                   <option value="Home">Home</option>
                   <option value="School Org">School Org</option>
-                  <option value="Lexx's Picks">Lexx's Picks</option>
+                  <option value="Lexx's Picks">Lexx&apos;s Picks</option>
                 </select>
               </div>
             </div>
@@ -227,7 +229,9 @@ export default async function AdminFindsPage() {
 
         {/* Existing Products List */}
         <section className="mt-8 rounded-3xl border border-[#d9c7a9]/60 bg-white p-8 shadow-sm">
-          <h2 className="text-xl font-bold text-[#30483b]">Active Den Finds</h2>
+          <h2 className="font-display text-sm leading-snug text-[#30483b] sm:text-base">
+            Active Den Finds
+          </h2>
 
           {products && products.length > 0 ? (
             <div className="mt-6 space-y-4">

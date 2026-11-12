@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { Clock, Edit3, FileText, Home, ShoppingBag, Sparkles } from "lucide-react";
+import { Clock, Edit3, FileText, Home, LogOut, ShoppingBag, Sparkles } from "lucide-react";
 
 export default async function AdminDashboardPage() {
   const supabase = await createClient();
@@ -78,6 +78,14 @@ export default async function AdminDashboardPage() {
             >
               <ShoppingBag size={16} /> Finds Hub
             </Link>
+            <form action="/auth/signout" method="post">
+              <button
+                type="submit"
+                className="inline-flex items-center gap-2 rounded-xl border border-den-border bg-den-cream px-5 py-3 text-sm font-bold text-den-terracotta transition hover:bg-den-sand"
+              >
+                <LogOut size={16} /> Sign Out
+              </button>
+            </form>
           </div>
         </div>
 

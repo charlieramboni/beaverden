@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -9,6 +8,7 @@ import {
   ArrowRight,
   ChevronDown,
   LogIn,
+  LogOut,
   Menu,
   User,
   X,
@@ -50,7 +50,7 @@ export default function Header() {
 
     const {
       data: { subscription },
-} = supabase.auth.onAuthStateChange((_event: any, session: any) => {
+    } = supabase.auth.onAuthStateChange((_event: any, session: any) => {
       if (active) {
         setUser(session?.user ?? null);
         setAuthLoaded(true);
@@ -133,14 +133,26 @@ export default function Header() {
           <div className="flex shrink-0 items-center gap-2">
             {authLoaded ? (
               user ? (
-                <Link
-                  href="/dashboard"
-                  className="group inline-flex items-center gap-2 rounded-full bg-[#30483b] px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:bg-[#24352d] hover:shadow-md sm:px-5"
-                >
-                  <User size={14} />
-                  <span className="hidden sm:inline">Dashboard</span>
-                  <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
-                </Link>
+                <>
+                  <Link
+                    href="/dashboard"
+                    className="group inline-flex items-center gap-2 rounded-full bg-[#30483b] px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:bg-[#24352d] hover:shadow-md sm:px-5"
+                  >
+                    <User size={14} />
+                    <span className="hidden sm:inline">Dashboard</span>
+                    <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
+                  </Link>
+
+                  <form action="/auth/signout" method="post" className="hidden sm:block">
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-2 rounded-full border border-[#A0522D]/40 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#A0522D] transition duration-300 hover:bg-[#A0522D] hover:text-white sm:px-5"
+                    >
+                      <LogOut size={14} />
+                      <span>Sign Out</span>
+                    </button>
+                  </form>
+                </>
               ) : (
                 <>
                   <Link
@@ -233,6 +245,19 @@ export default function Header() {
                 Create Your Account
                 <ArrowRight size={15} />
               </Link>
+            )}
+
+            {user && authLoaded && (
+              <form action="/auth/signout" method="post" className="mt-4">
+                <button
+                  type="submit"
+                  tabIndex={mobileMenuOpen ? 0 : -1}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#A0522D]/40 px-4 py-3.5 text-xs font-bold uppercase tracking-[0.15em] text-[#A0522D] transition hover:bg-[#A0522D] hover:text-white"
+                >
+                  <LogOut size={15} />
+                  Sign Out
+                </button>
+              </form>
             )}
 
             <p className="mt-5 text-center text-[10px] font-medium text-[#8a6a45]">
