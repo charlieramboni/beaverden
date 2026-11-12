@@ -1,18 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
-  BookOpen,
-  Check,
   ExternalLink,
-  Heart,
-  Home,
-  Sparkles,
   Star,
   Tag,
-  ToyBrick,
+  Check,
+  ArrowRight,
+  ShoppingBag,
 } from "lucide-react";
 import Header from "@/components/site/Header";
 import { createClient } from "@/lib/supabase/client";
@@ -31,7 +27,7 @@ type Product = {
   badge?: string;
 };
 
-const affiliateProducts: Product[] = [
+const initialProducts: Product[] = [
   {
     id: "1",
     pillar: "School Org",
@@ -84,12 +80,14 @@ const affiliateProducts: Product[] = [
 
 export default function FindsPage() {
   const [activePillar, setActivePillar] = useState<Pillar>("All");
+  const [products, setProducts] = useState<Product[]>(initialProducts);
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
-  const [dbProducts, setDbProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
 
+  // Fetch live products from Supabase finds_products table
   useEffect(() => {
-    async function fetchDbFinds() {
+    async function loadDbProducts() {
       try {
         const supabase = createClient();
         const { data, error } = await supabase
@@ -99,34 +97,35 @@ export default function FindsPage() {
           .order("created_at", { ascending: false });
 
         if (data && data.length > 0) {
-          const formatted: Product[] = data.map((item: any) => ({
+          const mappedDbProducts: Product[] = data.map((item: any) => ({
             id: String(item.id),
-            pillar: item.pillar as Pillar,
+            pillar: (item.pillar || "Bria's Picks") as Pillar,
             eyebrow: item.eyebrow || "RECOMMENDED FIND",
             title: item.title,
             price: item.price || "$0.00",
             rating: item.rating || 5,
-            description: item.description,
-            amazonUrl: item.amazon_url || "https://amazon.com",
+            description: item.description || "",
+            amazonUrl: item.amazon_url || item.amazonUrl || "https://amazon.com",
             badge: item.badge || undefined,
           }));
-          setDbProducts(formatted);
+
+          // Merge db products at top of list
+          setProducts(mappedDbProducts);
         }
       } catch (err) {
         console.error("Error fetching finds products from Supabase:", err);
+      } finally {
+        setLoading(false);
       }
     }
-    fetchDbFinds();
+
+    loadDbProducts();
   }, []);
 
-  const allProducts = useMemo(() => {
-    return [...dbProducts, ...affiliateProducts];
-  }, [dbProducts]);
-
   const filteredProducts = useMemo(() => {
-    if (activePillar === "All") return allProducts;
-    return allProducts.filter((p) => p.pillar === activePillar);
-  }, [activePillar, allProducts]);
+    if (activePillar === "All") return products;
+    return products.filter((p) => p.pillar === activePillar);
+  }, [activePillar, products]);
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,16 +148,16 @@ export default function FindsPage() {
       <Header />
       <main className="bg-[#f8f4ec] text-[#24352d]">
         {/* Hero Section */}
-        <section className="relative overflow-hidden px-6 pb-20 pt-20 sm:pb-24 sm:pt-28 text-center">
+        <section className="relative overflow-hidden px-6 pb-16 pt-12 sm:pb-20 sm:pt-16 text-center">
           <div className="relative mx-auto max-w-4xl">
             <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#8a6a45] sm:text-xs">
               The Beaver Den Finds
             </p>
-            <h1 className="mt-6 font-display text-4xl leading-[1.45] tracking-[-0.055em] sm:text-5xl lg:text-6xl">
+            <h1 className="mt-4 font-display text-4xl leading-[1.35] tracking-[-0.055em] sm:text-5xl lg:text-6xl">
               THINGS WE FIND. <br />
               <span className="text-[#8a6a45]">THINGS WE LOVE.</span>
             </h1>
-            <p className="mt-6 max-w-2xl mx-auto text-base leading-8 text-[#59655e] sm:text-lg">
+            <p className="mt-5 max-w-2xl mx-auto text-base leading-8 text-[#59655e] sm:text-lg">
               Honest recommendations from our actual home and homeschool. Products, organization finds, beauty favorites, and kid-approved tools.
             </p>
           </div>
@@ -193,7 +192,7 @@ export default function FindsPage() {
                   className="group flex flex-col justify-between rounded-[2rem] border border-[#e3dccf] bg-white p-7 shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl"
                 >
                   <div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#8a6a45]">
                         {product.eyebrow}
                       </span>
@@ -204,20 +203,21 @@ export default function FindsPage() {
                       )}
                     </div>
 
-                    <h3 className="mt-5 font-display text-base leading-7 text-[#30483b]">
+                    {/* Standard font for product titles (NOT display font) */}
+                    <h3 className="mt-4 text-base font-bold leading-6 text-[#30483b]">
                       {product.title}
                     </h3>
 
-                    <div className="mt-2 flex items-center gap-2">
+                    <div className="mt-2.5 flex items-center gap-2">
                       <div className="flex text-[#8a6a45]">
-                        {Array.from({ length: 5 }).map((_, i) => (
+                        {Array.from({ length: product.rating || 5 }).map((_, i) => (
                           <Star key={i} size={14} fill="currentColor" />
                         ))}
                       </div>
-                      <span className="text-xs font-bold text-[#30483b]">{product.price}</span>
+                      <span className="text-xs font-bold text-[#8a6a45]">{product.price}</span>
                     </div>
 
-                    <p className="mt-4 text-sm leading-7 text-[#59655e]">
+                    <p className="mt-3 text-sm leading-7 text-[#59655e]">
                       {product.description}
                     </p>
                   </div>
@@ -236,6 +236,15 @@ export default function FindsPage() {
                 </article>
               ))}
             </div>
+
+            {filteredProducts.length === 0 && (
+              <div className="rounded-[2rem] bg-[#f8f4ec] p-12 text-center border border-[#e3dccf]">
+                <p className="font-semibold text-sm text-[#30483b]">NO PRODUCTS FOUND</p>
+                <p className="mt-2 text-xs text-[#59655e]">
+                  No items under this category yet. Check back soon for new recommendations!
+                </p>
+              </div>
+            )}
           </div>
         </section>
 

@@ -9,11 +9,13 @@ import {
   Lightbulb,
   MessageCircle,
   PenLine,
-  Plus,
   Send,
   Sparkles,
   Star,
   Users,
+  Plus,
+  X,
+  Check,
 } from "lucide-react";
 import Header from "@/components/site/Header";
 import { createClient } from "@/lib/supabase/client";
@@ -56,8 +58,6 @@ type WhiteboardIdea = {
   title: string;
   content: string;
   author: string;
-  position: string;
-  rotation: string;
   notes: number;
 };
 
@@ -121,8 +121,6 @@ const initialWhiteboardIdeas: WhiteboardIdea[] = [
     title: "Friday Nature Walks + Sketching",
     content: "Bring outdoor watercolors and sketchbooks every Friday afternoon.",
     author: "Bria",
-    position: "top-12 left-8",
-    rotation: "-rotate-2",
     notes: 5,
   },
   {
@@ -130,8 +128,6 @@ const initialWhiteboardIdeas: WhiteboardIdea[] = [
     title: "Independent Audio Book Station",
     content: "Set up headphones and Yoto player for quiet rest time reading.",
     author: "Sarah",
-    position: "top-20 right-12",
-    rotation: "rotate-3",
     notes: 8,
   },
 ];
@@ -139,33 +135,32 @@ const initialWhiteboardIdeas: WhiteboardIdea[] = [
 export default function CommunityPage() {
   const [activeSection, setActiveSection] = useState<CommunitySection>("chat");
   const [activeCategory, setActiveCategory] = useState<TopicCategory>("All");
-  
+
   const [posts, setPosts] = useState<Post[]>(initialPosts);
   const [recommendations, setRecommendations] = useState<Recommendation[]>(initialRecommendations);
   const [whiteboardIdeas, setWhiteboardIdeas] = useState<WhiteboardIdea[]>(initialWhiteboardIdeas);
 
+  // Forms State
   const [messageTitle, setMessageTitle] = useState("");
   const [messageContent, setMessageContent] = useState("");
   const [likedRecommendations, setLikedRecommendations] = useState<string[]>([]);
 
-  // Recommendation Form State
+  // Modals State
+  const [recModalOpen, setRecModalOpen] = useState(false);
   const [recTitle, setRecTitle] = useState("");
   const [recCategory, setRecCategory] = useState("Curriculum");
-  const [recDescription, setRecDescription] = useState("");
-  const [recRating, setRecRating] = useState(5);
-  const [showRecForm, setShowRecForm] = useState(false);
+  const [recDesc, setRecDesc] = useState("");
 
-  // Whiteboard Form State
-  const [wbTitle, setWbTitle] = useState("");
-  const [wbContent, setWbContent] = useState("");
-  const [showWbForm, setShowWbForm] = useState(false);
+  const [boardModalOpen, setBoardModalOpen] = useState(false);
+  const [boardTitle, setBoardTitle] = useState("");
+  const [boardContent, setBoardContent] = useState("");
 
-  // Fetch live community data from Supabase
+  // Fetch live posts, recommendations, and whiteboard ideas from Supabase
   useEffect(() => {
     async function loadCommunityData() {
       try {
         const supabase = createClient();
-        
+
         // 1. Fetch posts
         const { data: dbPosts } = await supabase
           .from("community_posts")
@@ -176,17 +171,17 @@ export default function CommunityPage() {
           const mappedPosts: Post[] = dbPosts.map((p: any) => {
             const authorName = p.profiles?.first_name || p.profiles?.full_name || "Member";
             return {
-              id: p.id,
-              category: p.category as TopicCategory,
+              id: String(p.id),
+              category: (p.category || "Homeschool") as TopicCategory,
               title: p.title,
               content: p.content || "",
               author: authorName,
               initials: authorName.charAt(0).toUpperCase(),
               replies: 0,
-              time: new Date(p.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              time: new Date(p.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
             };
           });
-          setPosts([...mappedPosts, ...initialPosts]);
+          setPosts(mappedPosts);
         }
 
         // 2. Fetch recommendations
@@ -199,43 +194,42 @@ export default function CommunityPage() {
           const mappedRecs: Recommendation[] = dbRecs.map((r: any) => {
             const authorName = r.profiles?.first_name || r.profiles?.full_name || "Member";
             return {
-              id: r.id,
-              category: r.category,
+              id: String(r.id),
+              category: r.category || "Curriculum",
               title: r.title,
-              description: r.description,
+              description: r.description || "",
               author: authorName,
               rating: r.rating || 5,
               likes: 0,
             };
           });
-          setRecommendations([...mappedRecs, ...initialRecommendations]);
+          setRecommendations(mappedRecs);
         }
 
         // 3. Fetch whiteboard ideas
-        const { data: dbIdeas } = await supabase
+        const { data: dbBoard } = await supabase
           .from("community_whiteboard_ideas")
           .select("id, title, content, created_at, profiles(full_name, first_name)")
           .order("created_at", { ascending: false });
 
-        if (dbIdeas && dbIdeas.length > 0) {
-          const mappedIdeas: WhiteboardIdea[] = dbIdeas.map((i: any) => {
-            const authorName = i.profiles?.first_name || i.profiles?.full_name || "Member";
+        if (dbBoard && dbBoard.length > 0) {
+          const mappedBoard: WhiteboardIdea[] = dbBoard.map((b: any) => {
+            const authorName = b.profiles?.first_name || b.profiles?.full_name || "Member";
             return {
-              id: i.id,
-              title: i.title,
-              content: i.content || "",
+              id: String(b.id),
+              title: b.title,
+              content: b.content || "",
               author: authorName,
-              position: "top-12 left-8",
-              rotation: "rotate-1",
               notes: 0,
             };
           });
-          setWhiteboardIdeas([...mappedIdeas, ...initialWhiteboardIdeas]);
+          setWhiteboardIdeas(mappedBoard);
         }
       } catch (err) {
         console.error("Error fetching community data:", err);
       }
     }
+
     loadCommunityData();
   }, []);
 
@@ -250,7 +244,9 @@ export default function CommunityPage() {
 
     try {
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
       if (!user) {
         alert("Please sign in to post to the Community.");
@@ -270,7 +266,7 @@ export default function CommunityPage() {
 
       if (!error && newPost) {
         const freshPost: Post = {
-          id: newPost.id,
+          id: String(newPost.id),
           category: newPost.category as TopicCategory,
           title: newPost.title,
           content: newPost.content || "",
@@ -290,11 +286,13 @@ export default function CommunityPage() {
 
   const handleCreateRecommendation = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!recTitle.trim()) return;
+    if (!recTitle.trim() || !recDesc.trim()) return;
 
     try {
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
       if (!user) {
         alert("Please sign in to share a recommendation.");
@@ -307,42 +305,44 @@ export default function CommunityPage() {
           author_id: user.id,
           category: recCategory,
           title: recTitle,
-          description: recDescription,
-          rating: recRating,
+          description: recDesc,
+          rating: 5,
         })
-        .select("id, category, title, description, rating, created_at")
+        .select("*")
         .single();
 
       if (!error && newRec) {
         const freshRec: Recommendation = {
-          id: newRec.id,
+          id: String(newRec.id),
           category: newRec.category,
           title: newRec.title,
           description: newRec.description,
           author: "You",
-          rating: newRec.rating || 5,
+          rating: 5,
           likes: 0,
         };
         setRecommendations((prev) => [freshRec, ...prev]);
         setRecTitle("");
-        setRecDescription("");
-        setShowRecForm(false);
+        setRecDesc("");
+        setRecModalOpen(false);
       }
     } catch (err) {
       console.error("Failed to insert recommendation:", err);
     }
   };
 
-  const handleCreateWhiteboardIdea = async (e: React.FormEvent) => {
+  const handleCreateBoardIdea = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!wbTitle.trim()) return;
+    if (!boardTitle.trim()) return;
 
     try {
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
       if (!user) {
-        alert("Please sign in to post to the Whiteboard.");
+        alert("Please sign in to add a note to the whiteboard.");
         return;
       }
 
@@ -350,26 +350,24 @@ export default function CommunityPage() {
         .from("community_whiteboard_ideas")
         .insert({
           author_id: user.id,
-          title: wbTitle,
-          content: wbContent,
+          title: boardTitle,
+          content: boardContent,
         })
-        .select("id, title, content, created_at")
+        .select("*")
         .single();
 
       if (!error && newIdea) {
         const freshIdea: WhiteboardIdea = {
-          id: newIdea.id,
+          id: String(newIdea.id),
           title: newIdea.title,
           content: newIdea.content || "",
           author: "You",
-          position: "top-12 left-8",
-          rotation: "-rotate-1",
           notes: 0,
         };
         setWhiteboardIdeas((prev) => [freshIdea, ...prev]);
-        setWbTitle("");
-        setWbContent("");
-        setShowWbForm(false);
+        setBoardTitle("");
+        setBoardContent("");
+        setBoardModalOpen(false);
       }
     } catch (err) {
       console.error("Failed to insert whiteboard idea:", err);
@@ -387,7 +385,7 @@ export default function CommunityPage() {
       <Header />
       <main className="bg-[#f8f4ec] text-[#24352d]">
         {/* Hero Section */}
-        <section className="relative overflow-hidden px-6 pb-16 pt-20 sm:pb-20 sm:pt-28">
+        <section className="relative overflow-hidden px-6 pb-16 pt-12 sm:pb-20 sm:pt-16">
           <div className="relative mx-auto max-w-7xl">
             <div className="max-w-3xl">
               <div className="flex items-center gap-3">
@@ -399,12 +397,12 @@ export default function CommunityPage() {
                 </p>
               </div>
 
-              <h1 className="mt-7 font-display text-4xl leading-[1.45] tracking-[-0.055em] sm:text-5xl lg:text-6xl">
+              <h1 className="mt-4 font-display text-4xl leading-[1.35] tracking-[-0.055em] sm:text-5xl lg:text-6xl">
                 FIGURE IT OUT <br />
                 <span className="text-[#8a6a45]">TOGETHER.</span>
               </h1>
 
-              <p className="mt-7 max-w-2xl text-base leading-8 text-[#59655e] sm:text-lg">
+              <p className="mt-5 max-w-2xl text-base leading-8 text-[#59655e] sm:text-lg">
                 A place for homeschool families to talk, trade ideas, share what works, and ask real questions.
               </p>
             </div>
@@ -454,7 +452,9 @@ export default function CommunityPage() {
               <div className="grid gap-10 lg:grid-cols-[1fr_20rem]">
                 <div>
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <h2 className="font-display text-2xl text-[#30483b]">Discussions</h2>
+                    <h2 className="font-display text-2xl leading-[1.4] tracking-[-0.04em] text-[#30483b] sm:text-3xl">
+                      Discussions
+                    </h2>
                     <div className="flex gap-2 overflow-x-auto">
                       {categories.map((cat) => (
                         <button
@@ -474,7 +474,7 @@ export default function CommunityPage() {
 
                   {/* Post Form */}
                   <form onSubmit={handleCreatePost} className="mt-8 rounded-2xl border border-[#e3dccf] bg-white p-6 shadow-sm">
-                    <h3 className="text-sm font-semibold text-[#30483b]">Start a Discussion</h3>
+                    <h3 className="text-sm font-bold text-[#30483b]">Start a Discussion</h3>
                     <input
                       type="text"
                       required
@@ -508,7 +508,8 @@ export default function CommunityPage() {
                           <span className="font-bold text-[#8a6a45] uppercase tracking-wider">{post.category}</span>
                           <span>{post.time}</span>
                         </div>
-                        <h3 className="mt-3 font-display text-base text-[#30483b]">{post.title}</h3>
+                        {/* Standard font for post titles */}
+                        <h3 className="mt-3 text-base font-bold leading-6 text-[#30483b]">{post.title}</h3>
                         {post.content && <p className="mt-2 text-sm leading-6 text-[#59655e]">{post.content}</p>}
                         <div className="mt-4 border-t border-[#eee7da] pt-3 text-xs text-[#8a8c83]">
                           Posted by <span className="font-semibold text-[#30483b]">{post.author}</span>
@@ -520,7 +521,7 @@ export default function CommunityPage() {
 
                 <aside>
                   <div className="rounded-2xl border border-[#ddd5c8] bg-[#eee7da] p-6">
-                    <h3 className="font-display text-sm text-[#30483b]">THE DEN COMMUNITY</h3>
+                    <h3 className="font-display text-sm tracking-wide text-[#30483b]">THE DEN COMMUNITY</h3>
                     <p className="mt-2 text-xs leading-6 text-[#59655e]">
                       Ask questions, share real-life homeschool moments, and connect with other families.
                     </p>
@@ -535,81 +536,24 @@ export default function CommunityPage() {
         {activeSection === "recommendations" && (
           <section className="px-6 py-16 sm:py-24">
             <div className="mx-auto max-w-7xl">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="font-display text-3xl text-[#30483b]">Community Recommendations</h2>
-                  <p className="mt-2 text-sm text-[#59655e]">Real tools, curriculum, and supplies recommended by Den families.</p>
+                  <p className="mt-1 text-sm text-[#59655e]">Real reviews and picks from fellow homeschool parents.</p>
                 </div>
                 <button
-                  onClick={() => setShowRecForm((prev) => !prev)}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#30483b] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#24382d]"
+                  onClick={() => setRecModalOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#30483b] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#24382d]"
                 >
-                  <Plus size={14} /> {showRecForm ? "Cancel" : "Share Recommendation"}
+                  <Plus size={15} /> Share Recommendation
                 </button>
               </div>
-
-              {/* Recommendation Form */}
-              {showRecForm && (
-                <form onSubmit={handleCreateRecommendation} className="mt-8 rounded-2xl border border-[#e3dccf] bg-white p-6 shadow-sm max-w-2xl">
-                  <h3 className="text-sm font-semibold text-[#30483b]">Share a Recommendation</h3>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      required
-                      placeholder="Title or Product Name..."
-                      value={recTitle}
-                      onChange={(e) => setRecTitle(e.target.value)}
-                      className="rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-4 py-3 text-sm outline-none focus:border-[#30483b]"
-                    />
-                    <select
-                      value={recCategory}
-                      onChange={(e) => setRecCategory(e.target.value)}
-                      className="rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-4 py-3 text-sm outline-none focus:border-[#30483b]"
-                    >
-                      <option value="Curriculum">Curriculum</option>
-                      <option value="Books">Books</option>
-                      <option value="Supplies">Supplies</option>
-                      <option value="Home">Home</option>
-                      <option value="Beauty">Beauty</option>
-                      <option value="General">General</option>
-                    </select>
-                  </div>
-                  <textarea
-                    required
-                    placeholder="Why do you recommend it? How does it help your rhythm?"
-                    rows={3}
-                    value={recDescription}
-                    onChange={(e) => setRecDescription(e.target.value)}
-                    className="mt-4 w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] px-4 py-3 text-sm outline-none focus:border-[#30483b]"
-                  />
-                  <div className="mt-4 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-[#59655e]">Rating:</span>
-                      <select
-                        value={recRating}
-                        onChange={(e) => setRecRating(Number(e.target.value))}
-                        className="rounded-lg border border-[#ddd5c8] bg-white px-3 py-1 text-xs outline-none"
-                      >
-                        <option value={5}>⭐⭐⭐⭐⭐ (5/5)</option>
-                        <option value={4}>⭐⭐⭐⭐ (4/5)</option>
-                        <option value={3}>⭐⭐⭐ (3/5)</option>
-                      </select>
-                    </div>
-                    <button
-                      type="submit"
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#30483b] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#24382d]"
-                    >
-                      Publish Recommendation <Send size={13} />
-                    </button>
-                  </div>
-                </form>
-              )}
 
               <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {recommendations.map((rec) => (
                   <div key={rec.id} className="rounded-2xl border border-[#e3dccf] bg-white p-6 shadow-sm">
                     <span className="text-[10px] font-bold text-[#8a6a45] uppercase tracking-wider">{rec.category}</span>
-                    <h3 className="mt-3 font-display text-base text-[#30483b]">{rec.title}</h3>
+                    <h3 className="mt-3 text-base font-bold leading-6 text-[#30483b]">{rec.title}</h3>
                     <p className="mt-2 text-sm leading-6 text-[#59655e]">{rec.description}</p>
                     <div className="mt-6 flex items-center justify-between border-t border-[#eee7da] pt-4 text-xs text-[#8a8c83]">
                       <span>By {rec.author}</span>
@@ -629,61 +573,134 @@ export default function CommunityPage() {
         {activeSection === "whiteboard" && (
           <section className="px-6 py-16 sm:py-24">
             <div className="mx-auto max-w-7xl">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="font-display text-[#30483b] text-3xl">Community Whiteboard</h2>
-                  <p className="mt-2 text-sm text-[#59655e]">A shared board for homeschool ideas, routines, and inspirations.</p>
+                  <h2 className="font-display text-3xl text-[#30483b]">Community Whiteboard</h2>
+                  <p className="mt-1 text-sm text-[#59655e]">A shared board for homeschool ideas, routines, and inspirations.</p>
                 </div>
                 <button
-                  onClick={() => setShowWbForm((prev) => !prev)}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#30483b] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#24382d]"
+                  onClick={() => setBoardModalOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#30483b] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#24382d]"
                 >
-                  <Plus size={14} /> {showWbForm ? "Cancel" : "Add Note"}
+                  <Plus size={15} /> Add Note
                 </button>
               </div>
 
-              {/* Whiteboard Form */}
-              {showWbForm && (
-                <form onSubmit={handleCreateWhiteboardIdea} className="mt-8 rounded-2xl border border-[#d9c7a9] bg-[#fffdfa] p-6 shadow-sm max-w-xl">
-                  <h3 className="text-sm font-semibold text-[#30483b]">Post a Whiteboard Sticky Note</h3>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Idea Title (e.g. Friday Nature Walks)"
-                    value={wbTitle}
-                    onChange={(e) => setWbTitle(e.target.value)}
-                    className="mt-3 w-full rounded-xl border border-[#ddd5c8] bg-white px-4 py-3 text-sm outline-none focus:border-[#30483b]"
-                  />
-                  <textarea
-                    placeholder="Quick tip or detail..."
-                    rows={2}
-                    value={wbContent}
-                    onChange={(e) => setWbContent(e.target.value)}
-                    className="mt-3 w-full rounded-xl border border-[#ddd5c8] bg-white px-4 py-3 text-sm outline-none focus:border-[#30483b]"
-                  />
-                  <div className="mt-4 flex justify-end">
-                    <button
-                      type="submit"
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#30483b] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#24382d]"
-                    >
-                      Stick Note to Board <Send size={13} />
-                    </button>
-                  </div>
-                </form>
-              )}
-
               <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {whiteboardIdeas.map((idea) => (
-                  <div key={idea.id} className="rounded-2xl border border-[#d9c7a9] bg-[#fffdfa] p-6 shadow-sm transition hover:shadow-md">
+                  <div key={idea.id} className="rounded-2xl border border-[#d9c7a9] bg-[#fffdfa] p-6 shadow-sm">
                     <span className="text-[10px] font-bold text-[#8a6a45] uppercase tracking-wider">Idea</span>
-                    <h3 className="mt-3 font-display text-base text-[#30483b]">{idea.title}</h3>
+                    <h3 className="mt-3 text-base font-bold leading-6 text-[#30483b]">{idea.title}</h3>
                     <p className="mt-2 text-sm leading-6 text-[#59655e]">{idea.content}</p>
-                    <p className="mt-4 text-xs text-[#8a8c83]">— {idea.author}</p>
+                    <p className="mt-4 text-xs font-semibold text-[#8a8c83]">— {idea.author}</p>
                   </div>
                 ))}
               </div>
             </div>
           </section>
+        )}
+
+        {/* Modal: Share Recommendation */}
+        {recModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+            <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+              <button
+                onClick={() => setRecModalOpen(false)}
+                className="absolute right-4 top-4 text-[#8a8c83] hover:text-[#30483b]"
+              >
+                <X size={18} />
+              </button>
+              <h3 className="font-display text-lg text-[#30483b]">Share a Recommendation</h3>
+              <form onSubmit={handleCreateRecommendation} className="mt-4 space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#30483b]">Category</label>
+                  <select
+                    value={recCategory}
+                    onChange={(e) => setRecCategory(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] p-3 text-xs outline-none"
+                  >
+                    <option value="Curriculum">Curriculum</option>
+                    <option value="Books">Books</option>
+                    <option value="Supplies">Supplies</option>
+                    <option value="Home">Home</option>
+                    <option value="Beauty">Beauty</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#30483b]">Title</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Item or resource name..."
+                    value={recTitle}
+                    onChange={(e) => setRecTitle(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] p-3 text-xs outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#30483b]">Description</label>
+                  <textarea
+                    required
+                    rows={3}
+                    placeholder="Why do you recommend this?"
+                    value={recDesc}
+                    onChange={(e) => setRecDesc(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] p-3 text-xs outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full rounded-xl bg-[#30483b] py-3 text-xs font-semibold text-white transition hover:bg-[#24382d]"
+                >
+                  Post Recommendation
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: Add Whiteboard Idea */}
+        {boardModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+            <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+              <button
+                onClick={() => setBoardModalOpen(false)}
+                className="absolute right-4 top-4 text-[#8a8c83] hover:text-[#30483b]"
+              >
+                <X size={18} />
+              </button>
+              <h3 className="font-display text-lg text-[#30483b]">Add Whiteboard Note</h3>
+              <form onSubmit={handleCreateBoardIdea} className="mt-4 space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#30483b]">Title / Idea</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Friday Nature Sketching"
+                    value={boardTitle}
+                    onChange={(e) => setBoardTitle(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] p-3 text-xs outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#30483b]">Details</label>
+                  <textarea
+                    rows={3}
+                    placeholder="Explain the idea..."
+                    value={boardContent}
+                    onChange={(e) => setBoardContent(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#ddd5c8] bg-[#faf8f3] p-3 text-xs outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full rounded-xl bg-[#30483b] py-3 text-xs font-semibold text-white transition hover:bg-[#24382d]"
+                >
+                  Pin to Whiteboard
+                </button>
+              </form>
+            </div>
+          </div>
         )}
       </main>
     </>
