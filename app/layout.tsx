@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Michroma, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import Footer from "@/components/site/footer";
 
 const michroma = Michroma({
   variable: "--font-michroma",
@@ -28,6 +29,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${michroma.variable} ${jakarta.variable} font-sans antialiased`}>
         {children}
+        <Footer />
       </body>
     </html>
   );

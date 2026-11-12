@@ -1,10 +1,13 @@
-
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import AuthShell from "@/components/auth/AuthShell";
+
+const inputClass =
+  "w-full rounded-xl border border-den-border bg-white px-4 py-3.5 text-base outline-none transition placeholder:text-[#a39a8e] focus:border-den-forest focus:ring-4 focus:ring-den-forest/10";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -54,8 +57,7 @@ export default function LoginPage() {
         let selectedPackage: "semester" | "annual" | null = null;
 
         try {
-          hasPendingIntake =
-            localStorage.getItem("beaver-intake-pending") === "1";
+          hasPendingIntake = localStorage.getItem("beaver-intake-pending") === "1";
 
           const savedPackage = localStorage.getItem("beaver-selected-package");
 
@@ -81,75 +83,76 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-den-cream px-6 py-12">
-      <div className="w-full max-w-md space-y-6 rounded-3xl border border-den-border bg-white p-8 text-center shadow-xl">
-        <div>
-          <Link
-            href="/"
-            className="font-display text-lg font-bold uppercase tracking-wider text-den-terracotta"
-          >
-            THE BEAVER DEN
+    <AuthShell
+      title="Welcome back"
+      subtitle="Log in to see your dashboard, your family's intake, and your blueprint."
+      footer={
+        <>
+          New to The Beaver Den?{" "}
+          <Link href="/signup" className="font-semibold text-den-forest underline underline-offset-4">
+            Create an account
           </Link>
-          <h1 className="mt-4 text-2xl font-bold text-den-dark">Welcome Back</h1>
-          <p className="mt-2 text-sm text-den-muted">Sign in to access your dashboard.</p>
+        </>
+      }
+    >
+      {error && (
+        <div
+          role="alert"
+          className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700"
+        >
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleLogin} className="space-y-5">
+        <div>
+          <label htmlFor="email" className="mb-2 block text-sm font-semibold text-den-dark">
+            Email address
+          </label>
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            className={inputClass}
+          />
         </div>
 
-        {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleLogin} className="space-y-4 text-left">
-          <div>
-            <label className="mb-1 block text-sm font-semibold">Email Address</label>
-            <input
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="w-full rounded-xl border border-den-border bg-den-cream p-3 text-sm outline-none focus:border-den-forest"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-semibold">Password</label>
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full rounded-xl border border-den-border bg-den-cream p-3 text-sm outline-none focus:border-den-forest"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-xl bg-den-forest py-3.5 text-sm font-bold uppercase tracking-wider text-white transition hover:bg-den-dark disabled:opacity-50"
-          >
-            {loading ? "Signing in..." : "Log In"}
-          </button>
-        </form>
-
-        <div className="space-y-2 text-sm text-den-muted">
-          <div>
-            <Link href="/reset-password" className="hover:underline">
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <label htmlFor="password" className="block text-sm font-semibold text-den-dark">
+              Password
+            </label>
+            <Link
+              href="/reset-password"
+              className="text-sm font-medium text-den-gold underline-offset-4 hover:underline"
+            >
               Forgot password?
             </Link>
           </div>
-          <div>
-            New here?{" "}
-            <Link href="/signup" className="font-semibold text-den-forest hover:underline">
-              Create an account
-            </Link>
-          </div>
+          <input
+            id="password"
+            type="password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Your password"
+            className={inputClass}
+          />
         </div>
-      </div>
-    </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full rounded-full bg-den-forest py-4 text-sm font-semibold text-white shadow-soft transition hover:bg-den-dark disabled:opacity-50"
+        >
+          {loading ? "Logging in..." : "Log in"}
+        </button>
+      </form>
+    </AuthShell>
   );
 }

@@ -1,10 +1,13 @@
-
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import AuthShell from "@/components/auth/AuthShell";
+
+const inputClass =
+  "w-full rounded-xl border border-den-border bg-white px-4 py-3.5 text-base outline-none transition placeholder:text-[#a39a8e] focus:border-den-forest focus:ring-4 focus:ring-den-forest/10";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -39,8 +42,7 @@ export default function SignupPage() {
     let selectedPackage: "semester" | "annual" | null = null;
 
     try {
-      hasPendingIntake =
-        localStorage.getItem("beaver-intake-pending") === "1";
+      hasPendingIntake = localStorage.getItem("beaver-intake-pending") === "1";
 
       const savedPackage = localStorage.getItem("beaver-selected-package");
 
@@ -90,117 +92,128 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-den-cream px-6 py-12">
-      <div className="w-full max-w-md space-y-6 rounded-3xl border border-den-border bg-white p-8 shadow-xl">
-        <div className="text-center">
-          <Link
-            href="/"
-            className="font-display text-lg font-bold uppercase tracking-wider text-den-terracotta"
-          >
-            THE BEAVER DEN
-          </Link>
-          <h1 className="mt-4 text-2xl font-bold text-den-dark">
-            Create your account
-          </h1>
-          <p className="mt-2 text-sm text-den-muted">
-            Start your family intake and get a blueprint built by Bria.
-          </p>
-        </div>
-
-        {checkEmail ? (
-          <div className="rounded-2xl border border-[#b8c9bd] bg-[#edf3ee] p-5 text-sm leading-6 text-den-forest">
-            <p className="font-semibold">Check your email.</p>
-            <p className="mt-1">
-              We sent a confirmation link to <strong>{email}</strong>. Open it to finish setting up
-              your account. If you do not see it, check your spam folder.
-            </p>
-          </div>
-        ) : (
-          <form onSubmit={handleSignup} className="space-y-4">
-            {error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                {error}
-              </div>
-            )}
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-sm font-semibold">First name</label>
-                <input
-                  type="text"
-                  required
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  className="w-full rounded-xl border border-den-border bg-den-cream p-3 text-sm outline-none focus:border-den-forest"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-semibold">Last name</label>
-                <input
-                  type="text"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  className="w-full rounded-xl border border-den-border bg-den-cream p-3 text-sm outline-none focus:border-den-forest"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-sm font-semibold">Email address</label>
-              <input
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full rounded-xl border border-den-border bg-den-cream p-3 text-sm outline-none focus:border-den-forest"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-sm font-semibold">Password</label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-den-border bg-den-cream p-3 text-sm outline-none focus:border-den-forest"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-sm font-semibold">Confirm password</label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                autoComplete="new-password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                className="w-full rounded-xl border border-den-border bg-den-cream p-3 text-sm outline-none focus:border-den-forest"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-den-forest py-3.5 text-sm font-bold uppercase tracking-wider text-white transition hover:bg-den-dark disabled:opacity-50"
-            >
-              {loading ? "Creating account..." : "Create Account"}
-            </button>
-          </form>
-        )}
-
-        <p className="text-center text-sm text-den-muted">
+    <AuthShell
+      title="Create your account"
+      subtitle="Start your family intake and get a blueprint built by Bria."
+      footer={
+        <>
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-den-forest hover:underline">
+          <Link href="/login" className="font-semibold text-den-forest underline underline-offset-4">
             Log in
           </Link>
-        </p>
-      </div>
-    </div>
+        </>
+      }
+    >
+      {checkEmail ? (
+        <div
+          role="status"
+          className="rounded-2xl border border-[#b8c9bd] bg-[#edf3ee] p-6 text-sm leading-7 text-den-forest"
+        >
+          <p className="text-base font-semibold">Check your email.</p>
+          <p className="mt-2">
+            We sent a confirmation link to <strong>{email}</strong>. Open it to finish setting up
+            your account. If you do not see it, check your spam folder.
+          </p>
+        </div>
+      ) : (
+        <form onSubmit={handleSignup} className="space-y-5">
+          {error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700"
+            >
+              {error}
+            </div>
+          )}
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="first-name" className="mb-2 block text-sm font-semibold text-den-dark">
+                First name
+              </label>
+              <input
+                id="first-name"
+                type="text"
+                required
+                autoComplete="given-name"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="last-name" className="mb-2 block text-sm font-semibold text-den-dark">
+                Last name
+              </label>
+              <input
+                id="last-name"
+                type="text"
+                autoComplete="family-name"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="email" className="mb-2 block text-sm font-semibold text-den-dark">
+              Email address
+            </label>
+            <input
+              id="email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="password" className="mb-2 block text-sm font-semibold text-den-dark">
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 8 characters"
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="confirm" className="mb-2 block text-sm font-semibold text-den-dark">
+              Confirm password
+            </label>
+            <input
+              id="confirm"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-full bg-den-forest py-4 text-sm font-semibold text-white shadow-soft transition hover:bg-den-dark disabled:opacity-50"
+          >
+            {loading ? "Creating your account..." : "Create account"}
+          </button>
+        </form>
+      )}
+    </AuthShell>
   );
 }
