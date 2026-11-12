@@ -2,17 +2,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getPaidPurchase } from "@/lib/purchases";
-import {
-  ArrowRight,
-  BookOpen,
-  CalendarDays,
-  Check,
-  ClipboardList,
-  GraduationCap,
-  Lock,
-  LogOut,
-  Users,
-} from "lucide-react";
+import { Check, Lock } from "lucide-react";
+
+const QUICK_LINKS = [
+  { href: "/dashboard/children", title: "My children", text: "Profiles and learning information." },
+  { href: "/dashboard/assessments", title: "Assessments", text: "Review learning assessments and strengths." },
+  { href: "/dashboard/plans", title: "Learning plans", text: "The custom blueprints Bria builds for your family." },
+  { href: "/dashboard/schedule", title: "Schedule", text: "Organize lessons, activities, and your week." },
+  { href: "/resources", title: "Printable library", text: "130+ worksheets, trackers, and planners." },
+];
 
 export default async function DashboardPage({
   searchParams,
@@ -150,7 +148,7 @@ export default async function DashboardPage({
   const steps = [
     {
       n: 1,
-      title: "Complete the family intake for each child",
+      title: "Complete the family intake",
       desc: step1Desc,
       done: intakeDone,
       href: step1Href,
@@ -174,7 +172,7 @@ export default async function DashboardPage({
     },
     {
       n: 4,
-      title: "Add your children and complete their assessments",
+      title: "Complete each child's assessment",
       desc: "Bria uses these, plus your intake, to build your blueprint.",
       done: false,
       href: "/dashboard/children",
@@ -184,53 +182,31 @@ export default async function DashboardPage({
 
   const firstOpen = steps.find((st) => !st.done && st.n <= 3);
   const currentStep = firstOpen ? firstOpen.n : 4;
+  const doneCount = steps.filter((st) => st.done && st.n <= 3).length;
+  const familyName = family?.family_name || family?.name;
 
   return (
     <main className="min-h-screen bg-den-paper text-den-dark">
-      <header className="border-b border-den-border bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
+      <div className="mx-auto max-w-7xl px-6 py-12 sm:py-16">
+        {/* GREETING */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <Link href="/" className="font-display text-lg text-den-terracotta">
-              BEAVER DEN
-            </Link>
-            <p className="mt-1 text-sm text-den-muted">Your homeschool command center</p>
+            <h1 className="font-display text-2xl leading-snug tracking-[-0.02em] text-den-forest sm:text-3xl">
+              Welcome back, {displayName}.
+            </h1>
+            <p className="mt-3 text-base text-den-muted">
+              {familyName ? familyName : "Let's get your homeschool set up."}
+            </p>
           </div>
-
-          <div className="flex items-center gap-4">
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-medium">{displayName}</p>
-              <p className="text-xs capitalize text-den-gold">{role}</p>
-            </div>
-
-            <form action="/auth/signout" method="post">
-              <button
-                type="submit"
-                className="flex items-center gap-2 rounded-xl border border-den-border bg-den-cream px-4 py-2 text-xs font-bold uppercase tracking-wider text-den-terracotta transition hover:bg-den-sand"
-              >
-                <LogOut size={16} />
-                <span>Sign Out</span>
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-7xl px-6 py-10">
-        <div className="mb-10">
-          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.18em] text-den-gold">
-            Dashboard
-          </p>
-          <h2 className="font-display text-2xl leading-snug text-den-forest sm:text-3xl">
-            Welcome back, {displayName}.
-          </h2>
-          <p className="mt-3 max-w-2xl text-base leading-7 text-den-muted">
-            Everything you need to organize your homeschool journey starts here.
+          <p className="text-sm font-semibold text-den-gold">
+            {doneCount} of 3 setup steps complete
           </p>
         </div>
 
         {sp.checkout === "success" && (
           <div
-            className={`mb-8 rounded-2xl border p-5 text-sm ${
+            role="status"
+            className={`mt-8 rounded-xl border px-5 py-4 text-sm leading-6 ${
               isPaid
                 ? "border-green-200 bg-green-50 text-green-800"
                 : "border-amber-200 bg-amber-50 text-amber-900"
@@ -242,219 +218,157 @@ export default async function DashboardPage({
           </div>
         )}
 
-        <section className="mb-10 rounded-2xl border border-den-border bg-white p-7 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-den-gold">
-            Your path
-          </p>
-          <h3 className="mt-2 font-display text-base leading-snug text-den-forest sm:text-lg">
-            Getting your blueprint started
-          </h3>
+        {/* PATH */}
+        <ol className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-den-border bg-den-border shadow-soft sm:grid-cols-2 lg:grid-cols-4">
+          {steps.map((step) => {
+            const isCurrent = step.n === currentStep;
+            const locked = step.n === 4 && !isPaid;
 
-          <ol className="mt-6 space-y-3">
-            {steps.map((step) => {
-              const isCurrent = step.n === currentStep;
-              const locked = step.n === 4 && !isPaid;
+            return (
+              <li
+                key={step.n}
+                className={`flex flex-col justify-between gap-8 p-6 ${
+                  isCurrent ? "bg-den-forest text-white" : "bg-white"
+                }`}
+              >
+                <div>
+                  <span
+                    className={`flex h-9 w-9 items-center justify-center rounded-full font-display text-[11px] ${
+                      step.done
+                        ? "bg-den-forest text-white"
+                        : isCurrent
+                          ? "bg-white text-den-forest"
+                          : "bg-den-sand text-den-gold"
+                    }`}
+                  >
+                    {step.done ? <Check size={16} /> : step.n}
+                  </span>
+                  <h2 className="mt-5 text-lg font-bold leading-snug">{step.title}</h2>
+                  <p
+                    className={`mt-2 text-sm leading-6 ${
+                      isCurrent ? "text-white/75" : "text-den-muted"
+                    }`}
+                  >
+                    {step.desc}
+                  </p>
+                </div>
 
-              return (
-                <li
-                  key={step.n}
-                  className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
-                    isCurrent ? "border-den-forest bg-den-paper" : "border-den-border"
-                  }`}
-                >
-                  <div className="flex items-start gap-4">
-                    <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                        step.done ? "bg-den-forest text-white" : "bg-den-sand text-den-gold"
-                      }`}
-                    >
-                      {step.done ? <Check size={16} /> : step.n}
-                    </span>
-                    <div>
-                      <p className="font-semibold">{step.title}</p>
-                      <p className="mt-0.5 text-sm text-den-muted">{step.desc}</p>
-                    </div>
-                  </div>
+                {locked ? (
+                  <p className="inline-flex items-center gap-2 text-sm text-den-muted">
+                    <Lock size={14} /> Unlocks after you choose a package
+                  </p>
+                ) : isCurrent ? (
+                  <Link
+                    href={step.href}
+                    className="inline-flex items-center justify-center rounded-full bg-white px-5 py-3 text-sm font-semibold text-den-forest transition hover:bg-den-cream"
+                  >
+                    {step.cta}
+                  </Link>
+                ) : (
+                  <Link
+                    href={step.href}
+                    className="text-sm font-semibold text-den-forest underline underline-offset-4 hover:text-den-terracotta"
+                  >
+                    {step.done ? "View" : step.cta}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ol>
 
-                  {locked ? (
-                    <span className="inline-flex items-center gap-1.5 text-sm text-den-muted">
-                      <Lock size={14} /> Unlocks after you choose a package
-                    </span>
-                  ) : isCurrent ? (
-                    <Link
-                      href={step.href}
-                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-den-forest px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-den-dark"
-                    >
-                      {step.cta} <ArrowRight size={15} />
-                    </Link>
-                  ) : (
-                    <Link
-                      href={step.href}
-                      className="shrink-0 text-sm font-semibold text-den-gold hover:underline"
-                    >
-                      {step.done ? "View" : step.cta}
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          <DashboardCard
-            icon={<Users size={22} />}
-            title="My Children"
-            description="Manage your children's profiles and learning information."
-            href="/dashboard/children"
-          />
-          <DashboardCard
-            icon={<ClipboardList size={22} />}
-            title="Assessments"
-            description="Review learning assessments and identify strengths."
-            href="/dashboard/assessments"
-          />
-          <DashboardCard
-            icon={<BookOpen size={22} />}
-            title="Learning Plans"
-            description="View the custom blueprints Bria builds for your family."
-            href="/dashboard/plans"
-          />
-          <DashboardCard
-            icon={<CalendarDays size={22} />}
-            title="Schedule"
-            description="Organize lessons, activities, and your homeschool week."
-            href="/dashboard/schedule"
-          />
-        </div>
-
-        <div className="mt-8 grid gap-6 lg:grid-cols-3">
-          <div className="rounded-2xl border border-den-border bg-white p-7 shadow-sm lg:col-span-2">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-den-gold">
-                  Family
-                </p>
-                <h3 className="mt-2 font-display text-base leading-snug text-den-forest sm:text-lg">
-                  {family?.family_name || family?.name || "Your Family"}
-                </h3>
-              </div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-den-sand text-den-forest">
-                <Users size={22} />
-              </div>
-            </div>
+        {/* CHILDREN + LINKS */}
+        <div className="mt-14 grid gap-14 lg:grid-cols-[1.4fr_0.6fr] lg:gap-20">
+          <section>
+            <h2 className="font-display text-lg leading-snug text-den-forest">Your children</h2>
 
             {children.length > 0 ? (
-              <div className="mt-6 space-y-3">
+              <ul className="mt-6 border-b border-den-border">
                 {childStates.map(({ child, state }) => (
-                  <div
+                  <li
                     key={child.id}
-                    className="flex flex-col gap-3 rounded-xl border border-den-border bg-den-paper px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-3 border-t border-den-border py-5 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div>
-                      <p className="font-medium">
+                      <p className="text-lg font-semibold">
                         {child.first_name} {child.last_name || ""}
                       </p>
                       {child.date_of_birth && (
-                        <p className="mt-1 text-xs text-den-muted">
+                        <p className="mt-1 text-sm text-den-muted">
                           Born {new Date(`${child.date_of_birth}T00:00:00`).toLocaleDateString()}
                         </p>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex flex-wrap items-center gap-5">
                       <Link
                         href={`/homeschool/start-here?child=${child.id}`}
                         className={
                           state === "submitted"
-                            ? "text-sm font-semibold text-green-700 hover:underline"
-                            : "rounded-lg bg-den-forest px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-den-dark"
+                            ? "text-sm font-semibold text-green-700 underline-offset-4 hover:underline"
+                            : "rounded-full bg-den-forest px-4 py-2 text-sm font-semibold text-white transition hover:bg-den-dark"
                         }
                       >
                         {state === "submitted"
-                          ? "Intake done · Edit"
+                          ? "Intake done, edit"
                           : state === "in_progress"
                             ? "Continue intake"
                             : "Start intake"}
                       </Link>
                       <Link
                         href={`/dashboard/children/${child.id}`}
-                        className="text-sm font-medium text-den-gold hover:underline"
+                        className="text-sm font-semibold text-den-gold underline-offset-4 hover:underline"
                       >
-                        View →
+                        Open profile
                       </Link>
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             ) : (
-              <div className="mt-6 rounded-xl border border-dashed border-den-border bg-den-paper px-5 py-8 text-center">
-                <p className="font-medium text-den-forest">
+              <div className="mt-6 rounded-2xl border border-dashed border-den-border bg-white px-6 py-10">
+                <p className="text-lg font-semibold text-den-forest">
                   {hasFamily ? "No children added yet" : "Family setup required"}
                 </p>
-                <p className="mt-1 text-sm text-den-muted">
+                <p className="mt-2 max-w-[44ch] text-base leading-7 text-den-muted">
                   {hasFamily
                     ? "Add your first child to begin building their homeschool profile."
                     : "Set up your family before adding your first child."}
                 </p>
                 <Link
                   href={hasFamily ? "/dashboard/children" : "/homeschool/family-setup"}
-                  className="mt-4 inline-block rounded-xl bg-den-forest px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-den-dark"
+                  className="mt-6 inline-flex items-center justify-center rounded-full bg-den-forest px-6 py-3 text-sm font-semibold text-white transition hover:bg-den-dark"
                 >
-                  {hasFamily ? "Add a Child" : "Set Up Family"}
+                  {hasFamily ? "Add a child" : "Set up family"}
                 </Link>
               </div>
             )}
-          </div>
+          </section>
 
-          <div className="rounded-2xl border border-den-border bg-white p-7 shadow-sm">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-den-sand text-den-forest">
-              <GraduationCap size={23} />
-            </div>
-            <h3 className="mt-5 font-display text-sm leading-6 text-den-forest">
-              Your Homeschool Journey
-            </h3>
-            <p className="mt-2 text-sm leading-6 text-den-muted">
-              Beaver Den uses your family information, assessments, and learning goals to help
-              Bria create a personalized homeschool experience.
-            </p>
+          <aside>
+            <h2 className="font-display text-lg leading-snug text-den-forest">Jump to</h2>
 
-            <div className="mt-6 border-t border-den-border pt-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-den-gold">
-                Account
-              </p>
-              <p className="mt-2 break-all text-sm text-den-muted">{user.email}</p>
-              <p className="mt-1 text-sm capitalize text-den-forest">{role} account</p>
+            <ul className="mt-6 border-b border-den-border">
+              {QUICK_LINKS.map((link) => (
+                <li key={link.href} className="border-t border-den-border">
+                  <Link href={link.href} className="group block py-4 transition hover:bg-white/60">
+                    <span className="font-semibold text-den-dark group-hover:text-den-terracotta">
+                      {link.title}
+                    </span>
+                    <span className="mt-1 block text-sm text-den-muted">{link.text}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-10 text-sm leading-6 text-den-muted">
+              <p className="font-semibold text-den-dark">Your account</p>
+              <p className="mt-1 break-all">{user.email}</p>
+              <p className="capitalize">{role} account</p>
             </div>
-          </div>
+          </aside>
         </div>
       </div>
     </main>
-  );
-}
-
-function DashboardCard({
-  icon,
-  title,
-  description,
-  href,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  href: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="group rounded-2xl border border-den-border bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-den-gold hover:shadow-md"
-    >
-      <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-den-sand text-den-forest">
-        {icon}
-      </div>
-      <h3 className="font-display text-sm leading-6 text-den-forest">{title}</h3>
-      <p className="mt-2 text-sm leading-6 text-den-muted">{description}</p>
-      <div className="mt-5 text-sm font-semibold text-den-gold">Open →</div>
-    </Link>
   );
 }

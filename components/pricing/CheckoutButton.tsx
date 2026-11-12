@@ -1,17 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 export default function CheckoutButton({
   pkg,
   label,
-  featured = false,
+  variant = "solid",
   disabled = false,
 }: {
   pkg: "semester" | "annual";
   label: string;
-  featured?: boolean;
+  variant?: "solid" | "light";
   disabled?: boolean;
 }) {
   const [loading, setLoading] = useState(false);
@@ -36,6 +36,11 @@ export default function CheckoutButton({
 
       // Send the parent to whichever step they still need.
       if (res.status === 401) {
+        try {
+          localStorage.setItem("beaver-selected-package", pkg);
+        } catch {
+          /* ignore */
+        }
         window.location.href = "/signup";
         return;
       }
@@ -60,27 +65,35 @@ export default function CheckoutButton({
     setLoading(false);
   }
 
+  const styles =
+    variant === "light"
+      ? "bg-white text-den-forest hover:bg-den-cream"
+      : "bg-den-forest text-white hover:bg-den-dark";
+
   return (
     <div>
       <button
         type="button"
         onClick={startCheckout}
         disabled={loading || disabled}
-        className={`inline-flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-4 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${
-          featured ? "bg-den-forest hover:bg-den-dark" : "bg-den-gold hover:opacity-90"
-        }`}
+        className={`inline-flex w-full items-center justify-center gap-2 rounded-full px-7 py-4 text-sm font-semibold shadow-soft transition disabled:cursor-not-allowed disabled:opacity-60 ${styles}`}
       >
         {loading ? (
           <>
             <Loader2 size={16} className="animate-spin" /> Opening secure checkout...
           </>
         ) : (
-          <>
-            {label} <ArrowRight size={15} />
-          </>
+          label
         )}
       </button>
-      {error && <p className="mt-3 text-center text-sm text-red-700">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className={`mt-3 text-center text-sm ${variant === "light" ? "text-red-200" : "text-red-700"}`}
+        >
+          {error}
+        </p>
+      )}
     </div>
   );
 }

@@ -2,26 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  CalendarDays,
-  Check,
-  Heart,
-  Home,
-  Lightbulb,
-  MessageSquare,
-  Search,
-  Share2,
-  Sparkles,
-  Star,
-  Tag,
-  User,
-  X,
-  Smile,
-  Compass,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Heart, Search, User, X } from "lucide-react";
 import Header from "@/components/site/Header";
 import { createClient } from "@/lib/supabase/client";
 
@@ -48,41 +29,36 @@ interface WeeklySection {
   title: string;
   text: string;
   takeaway: string;
-  icon: any;
 }
 
 const weeklySections: WeeklySection[] = [
   {
     id: "learned",
-    label: "WHAT WE LEARNED",
-    title: "Embracing Interest-Led History Without a Strict Script",
+    label: "What we learned",
+    title: "Embracing interest-led history without a strict script",
     text: "This week we threw out the rigid textbook pacing for history and let the kids follow a rabbit hole on ancient engineering and aqueducts. We spent two hours building mini water channels in the backyard with clay and PVC pipes. They retained ten times more than when we read passive summaries.",
     takeaway: "Curiosity always outperforms compliance.",
-    icon: Lightbulb,
   },
   {
     id: "skipped",
-    label: "WHAT WE SKIPPED",
-    title: "Saying No to Wednesday Math Worksheets",
+    label: "What we skipped",
+    title: "Saying no to Wednesday math worksheets",
     text: "Everyone was exhausted by Wednesday morning. Instead of grinding through three pages of fraction division and ending in tears, we closed the workbooks and made homemade pizza together—measuring halves, quarters, and eighths in real time.",
     takeaway: "Pivoting isn't quitting; it's respecting your family's bandwidth.",
-    icon: CalendarDays,
   },
   {
     id: "worked",
-    label: "WHAT WORKED",
-    title: "The 15-Minute Morning Basket Reset",
+    label: "What worked",
+    title: "The 15-minute morning basket reset",
     text: "Instead of jumping straight into individual subjects at 8:30 AM, we started gathering on the rug with tea, a poem, and five minutes of quiet journaling. It set a gentle tone for the whole house and cut morning resistance in half.",
     takeaway: "Atmosphere matters just as much as curriculum.",
-    icon: Sparkles,
   },
   {
     id: "next-week",
-    label: "NEXT WEEK'S FOCUS",
-    title: "Setting Up Individual Learning Trays for Independent Work",
+    label: "Next week's focus",
+    title: "Setting up individual learning trays for independent work",
     text: "My goal for next week is reducing the number of times I hear 'Mom, what do I do next?' I'm setting up weekly visual work trays for independent reading and art projects so the kids can self-direct when I'm working with a sibling.",
     takeaway: "Systems should serve your freedom, not restrict it.",
-    icon: Compass,
   },
 ];
 
@@ -99,14 +75,13 @@ interface Article {
   readTime: string;
   featured: boolean;
   likes: number;
-  icon: any;
 }
 
 const articles: Article[] = [
   {
     id: 1,
     category: "This Week",
-    label: "THIS WEEK IN THE DEN",
+    label: "This week in the Den",
     title: "What We Actually Did This Week: Real Homeschooling vs. The Plan",
     subtitle: "A honest look at what got done, what got skipped, and why that's completely fine.",
     excerpt:
@@ -122,12 +97,11 @@ const articles: Article[] = [
     readTime: "5 min read",
     featured: true,
     likes: 42,
-    icon: CalendarDays,
   },
   {
     id: 2,
     category: "Homeschool",
-    label: "HOMESCHOOL PHILOSOPHY",
+    label: "Homeschool philosophy",
     title: "When the Plan Doesn't Fit Your Child: How to Pivot Without Guilt",
     subtitle: "Why fitting the curriculum to the child is always better than forcing the child into a box.",
     excerpt:
@@ -143,12 +117,11 @@ const articles: Article[] = [
     readTime: "7 min read",
     featured: true,
     likes: 58,
-    icon: BookOpen,
   },
   {
     id: 3,
     category: "Beauty + Self-Care",
-    label: "BEAUTY + SELF-CARE",
+    label: "Beauty and self-care",
     title: "The 5-Minute Morning Routine That Keeps Me Grounded",
     subtitle: "Practical self-care for busy mothers who don't have time for a 12-step spa ritual.",
     excerpt:
@@ -164,12 +137,11 @@ const articles: Article[] = [
     readTime: "4 min read",
     featured: false,
     likes: 35,
-    icon: Sparkles,
   },
   {
     id: 4,
     category: "Home",
-    label: "HOME + ORGANIZATION",
+    label: "Home and organization",
     title: "Making the House Work for Homeschool (Without turning it into a classroom)",
     subtitle: "Simple storage resets and visual boundaries that keep school supplies from taking over.",
     excerpt:
@@ -185,12 +157,11 @@ const articles: Article[] = [
     readTime: "6 min read",
     featured: false,
     likes: 49,
-    icon: Home,
   },
   {
     id: 5,
     category: "Finds",
-    label: "THE DEN FINDS",
+    label: "The Den finds",
     title: "Five Homeschool & Home Finds That Have Genuinely Earned Their Spot",
     subtitle: "No fluff, no sponsored clutter—just the tools and items we use every single week.",
     excerpt:
@@ -206,27 +177,29 @@ const articles: Article[] = [
     readTime: "4 min read",
     featured: false,
     likes: 31,
-    icon: Star,
   },
 ];
 
 const findsPreview = [
   {
-    category: "SCHOOL ORG",
+    category: "School organization",
     name: "Bamboo Adjustable Book Stand",
     description: "Keeps heavy reference books and manuals open without taking up precious desk space.",
   },
   {
-    category: "HOME & KITCHEN",
+    category: "Home and kitchen",
     name: "Acrylic Magnetic Weekly Meal & Rhythm Planner",
     description: "Goes right on the fridge so everyone knows the weekly flow at a glance.",
   },
   {
-    category: "BRIA'S PICK",
+    category: "Bria's pick",
     name: "Hydrating Tinted Lip Balm & Skin Tint",
     description: "Bria's quick morning staple for looking instantly refreshed on busy teaching days.",
   },
 ];
+
+const primaryBtn =
+  "inline-flex items-center justify-center rounded-full bg-den-forest px-7 py-4 text-sm font-semibold text-white shadow-soft transition hover:bg-den-dark";
 
 export default function JournalPage() {
   const [activeCategory, setActiveCategory] = useState<Category>("All");
@@ -237,6 +210,7 @@ export default function JournalPage() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [subscribeError, setSubscribeError] = useState("");
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [likedArticles, setLikedArticles] = useState<Record<number | string, boolean>>({});
   const [dbArticles, setDbArticles] = useState<Article[]>([]);
@@ -246,7 +220,7 @@ export default function JournalPage() {
     async function fetchDbPosts() {
       try {
         const supabase = createClient();
-        const { data, error } = await supabase
+        const { data } = await supabase
           .from("journal_posts")
           .select("*")
           .eq("published", true)
@@ -256,7 +230,7 @@ export default function JournalPage() {
           const formatted: Article[] = data.map((post: any) => ({
             id: post.id,
             category: post.category as Category,
-            label: post.label || "HOMESCHOOL",
+            label: post.label || "Homeschool",
             title: post.title,
             subtitle: post.excerpt,
             excerpt: post.excerpt,
@@ -269,7 +243,6 @@ export default function JournalPage() {
             readTime: post.read_time || "5 min read",
             featured: Boolean(post.featured),
             likes: 0,
-            icon: CalendarDays,
           }));
           setDbArticles(formatted);
         }
@@ -280,51 +253,56 @@ export default function JournalPage() {
     fetchDbPosts();
   }, []);
 
-  // Combine live database articles with static fallbacks
-  const allArticles = useMemo(() => {
-    return [...dbArticles, ...articles];
-  }, [dbArticles]);
+  // Close the reader with Escape and stop the page behind it from scrolling.
+  useEffect(() => {
+    if (!selectedArticle) return;
 
-  // Filtered stories based on category & search input
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedArticle(null);
+    };
+    window.addEventListener("keydown", onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [selectedArticle]);
+
+  // Combine live database articles with static fallbacks
+  const allArticles = useMemo(() => [...dbArticles, ...articles], [dbArticles]);
+
   const filteredStories = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return allArticles.filter((article) => {
-      const matchesCategory =
-        activeCategory === "All" || article.category === activeCategory;
+      const matchesCategory = activeCategory === "All" || article.category === activeCategory;
       const matchesSearch =
-        !searchQuery.trim() ||
-        article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        article.excerpt.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        article.label.toLowerCase().includes(searchQuery.toLowerCase());
+        !q ||
+        article.title.toLowerCase().includes(q) ||
+        article.excerpt.toLowerCase().includes(q) ||
+        article.label.toLowerCase().includes(q);
       return matchesCategory && matchesSearch;
     });
   }, [activeCategory, searchQuery, allArticles]);
 
-  const featuredStories = useMemo(() => {
-    return allArticles.filter((article) => article.featured);
-  }, [allArticles]);
+  const featuredStories = useMemo(() => allArticles.filter((a) => a.featured), [allArticles]);
+  const featured =
+    featuredStories.length > 0 ? featuredStories[featuredIndex % featuredStories.length] : null;
 
   const activeWeeklySection =
-    weeklySections.find((section) => section.id === activeWeekSection) ??
-    weeklySections[0];
-  const ActiveWeeklyIcon = activeWeeklySection.icon;
+    weeklySections.find((section) => section.id === activeWeekSection) ?? weeklySections[0];
 
   const showPreviousFeatured = () => {
-    setFeaturedIndex((current) =>
-      current === 0 ? featuredStories.length - 1 : current - 1
-    );
+    setFeaturedIndex((current) => (current === 0 ? featuredStories.length - 1 : current - 1));
   };
 
   const showNextFeatured = () => {
-    setFeaturedIndex((current) =>
-      current === featuredStories.length - 1 ? 0 : current + 1
-    );
+    setFeaturedIndex((current) => (current >= featuredStories.length - 1 ? 0 : current + 1));
   };
 
   const toggleLike = (id: number | string) => {
-    setLikedArticles((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
+    setLikedArticles((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const handleSubscribe = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -332,6 +310,7 @@ export default function JournalPage() {
     if (!email.trim() || submitting) return;
 
     setSubmitting(true);
+    setSubscribeError("");
 
     try {
       const res = await fetch("/api/newsletter", {
@@ -343,10 +322,11 @@ export default function JournalPage() {
       if (res.ok) {
         setSubscribed(true);
       } else {
-        setSubscribed(true);
+        const data = await res.json().catch(() => ({}));
+        setSubscribeError(data.error || "We could not add you right now. Please try again.");
       }
-    } catch (err) {
-      setSubscribed(true);
+    } catch {
+      setSubscribeError("Network error. Please check your connection and try again.");
     } finally {
       setSubmitting(false);
     }
@@ -356,95 +336,85 @@ export default function JournalPage() {
     <>
       <Header />
 
-      <main className="bg-[#f8f4ec] text-[#24352d]">
-        {/* Hero Section with Bria's Bio & Photo (Version 4: Lifted Top Padding & Top-Aligned Layout) */}
-        <section className="relative overflow-hidden px-6 pb-14 pt-8 sm:pb-16 sm:pt-12">
-          <div className="pointer-events-none absolute -left-40 top-0 h-[30rem] w-[30rem] rounded-full bg-[#d9c7a9]/20 blur-3xl" />
-          <div className="pointer-events-none absolute -right-40 top-20 h-[28rem] w-[28rem] rounded-full bg-[#b8c9bd]/20 blur-3xl" />
+      <main className="bg-den-paper text-den-dark">
+        {/* HERO */}
+        <section className="relative isolate overflow-hidden">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgba(48,72,59,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(48,72,59,0.06)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_bottom,black_30%,transparent)]"
+          />
 
-          <div className="relative mx-auto max-w-7xl">
-            <div className="grid items-start gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-              {/* Left Bio + Intro */}
-              <div className="lg:pt-2">
-                <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#8a6a45] sm:text-xs">
-                  Bria&apos;s Journal · Life Inside The Den
-                </p>
+          <div className="mx-auto grid max-w-7xl items-center gap-14 px-6 pb-20 pt-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20 lg:pb-28 lg:pt-20">
+            <div>
+              <h1 className="font-display text-[1.9rem] leading-[1.25] tracking-[-0.03em] text-den-forest sm:text-5xl lg:text-[3.1rem]">
+                Life inside the Den.
+              </h1>
 
-                <h1 className="mt-3 max-w-4xl font-display text-4xl leading-[1.35] tracking-[-0.055em] sm:text-5xl lg:text-6xl">
-                  LIFE INSIDE
-                  <br />
-                  <span className="text-[#8a6a45]">THE DEN.</span>
-                </h1>
+              <p className="mt-7 max-w-[54ch] text-lg leading-8 text-den-muted">
+                Welcome to my space! I&apos;m Bria—content creator, homeschool planner, and mom.
+                This is where I share our real family rhythm, interest-led learning ideas,
+                self-care routines, home organization, and the things we&apos;re loving along the
+                way.
+              </p>
 
-                <p className="mt-5 max-w-xl text-base leading-8 text-[#59655e] sm:text-lg">
-                  Welcome to my space! I&apos;m Bria—content creator, homeschool planner,
-                  and mom. This is where I share our real family rhythm, interest-led
-                  learning ideas, self-care routines, home organization, and the
-                  things we&apos;re loving along the way.
-                </p>
-              </div>
-
-              {/* Right Profile Photo Card (Portrait Aspect Ratio + Top-Focused Alignment) */}
-              <div className="space-y-6">
-                <div className="relative mx-auto max-w-sm overflow-hidden rounded-[2.5rem] border-4 border-white bg-[#eee7da] shadow-xl sm:max-w-none">
-                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#eee7da]">
-                    {!imageError ? (
-                      <img
-                        src="/bria.jpg"
-                        alt="Bria - The Beaver Den Creator"
-                        onError={() => setImageError(true)}
-                        className="h-full w-full object-cover object-top"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center bg-[#30483b] p-6 text-center text-white">
-                        <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-[#8a6a45] shadow-inner">
-                          <User size={32} />
-                        </div>
-                        <p className="font-display text-lg tracking-wide">BRIA</p>
-                        <p className="mt-1 text-xs text-[#d9c7a9]">
-                          Place bria.jpg in the public/ folder
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                  <div className="bg-white p-4 text-center">
-                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#8a6a45]">
-                      Bria
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-[#59655e]">
-                      Content Creator, Homeschool Planner &amp; Mom
-                    </p>
-                  </div>
-                </div>
-
-                <div className="border-l-2 border-[#8a6a45] pl-6 sm:pl-8">
-                  <p className="font-display text-xs uppercase leading-[1.8] tracking-[0.05em] text-[#30483b]">
-                    THIS ISN&apos;T A PERFECT-PICTURE BLOG.
-                  </p>
-
-                  <p className="mt-2 text-xs leading-6 text-[#59655e]">
-                    It&apos;s a window into what we&apos;re actually doing. What works. What
-                    doesn&apos;t. What we&apos;re learning. And how we adapt our homeschool plans.
-                  </p>
-                </div>
-              </div>
+              <p className="mt-8 max-w-[54ch] border-l-2 border-den-gold pl-5 text-base leading-7 text-den-muted">
+                <span className="font-semibold text-den-forest">
+                  This isn&apos;t a perfect-picture blog.
+                </span>{" "}
+                It&apos;s a window into what we&apos;re actually doing. What works. What doesn&apos;t.
+                What we&apos;re learning. And how we adapt our homeschool plans.
+              </p>
             </div>
+
+            <figure className="relative mx-auto w-full max-w-sm pb-6 lg:max-w-none">
+              <div
+                aria-hidden
+                className="absolute inset-0 bottom-6 translate-x-3 translate-y-3 rounded-2xl border border-den-border bg-den-sand"
+              />
+              <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-den-border bg-den-sand shadow-lift">
+                {!imageError ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src="/bria.jpg"
+                    alt="Bria, creator of The Beaver Den"
+                    onError={() => setImageError(true)}
+                    className="h-full w-full object-cover object-top"
+                  />
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center bg-den-forest p-6 text-center text-white">
+                    <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-den-gold">
+                      <User size={30} />
+                    </div>
+                    <p className="font-display text-lg">Bria</p>
+                    <p className="mt-2 text-sm text-[#d9c7a9]">Add bria.jpg to the public folder</p>
+                  </div>
+                )}
+              </div>
+              <figcaption className="relative mt-5 text-sm text-den-muted">
+                <span className="font-semibold text-den-forest">Bria</span>, content creator,
+                homeschool planner &amp; mom
+              </figcaption>
+            </figure>
           </div>
         </section>
 
-        {/* Sticky Search & Category Navigation */}
-        <section className="sticky top-[76px] z-40 border-y border-black/5 bg-[#f8f4ec]/95 backdrop-blur-md">
+        {/* CATEGORY + SEARCH BAR */}
+        <section className="sticky top-0 z-40 border-y border-den-border bg-den-paper/95 backdrop-blur-md">
           <div className="mx-auto flex max-w-7xl items-center gap-3 px-6">
-            <nav className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-3">
+            <nav
+              aria-label="Journal categories"
+              className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-3"
+            >
               {categories.map((category) => (
                 <button
                   key={category}
                   type="button"
                   onClick={() => setActiveCategory(category)}
-                  className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-all ${
+                  aria-pressed={activeCategory === category}
+                  className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
                     activeCategory === category
-                      ? "bg-[#30483b] text-white shadow-sm"
-                      : "text-[#59655e] hover:bg-[#eee7da] hover:text-[#30483b]"
+                      ? "bg-den-forest text-white"
+                      : "text-den-muted hover:bg-den-sand hover:text-den-forest"
                   }`}
                 >
                   {category}
@@ -456,602 +426,462 @@ export default function JournalPage() {
               type="button"
               onClick={() => setSearchOpen((open) => !open)}
               aria-label="Toggle search"
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${
-                searchOpen
-                  ? "bg-[#30483b] text-white"
-                  : "text-[#59655e] hover:bg-[#eee7da]"
+              aria-expanded={searchOpen}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition ${
+                searchOpen ? "bg-den-forest text-white" : "text-den-muted hover:bg-den-sand"
               }`}
             >
-              <Search size={16} />
+              <Search size={17} />
             </button>
           </div>
 
           {searchOpen && (
-            <div className="border-t border-black/5 px-6 pb-4 pt-3">
+            <div className="border-t border-den-border px-6 pb-4 pt-3">
               <div className="mx-auto max-w-7xl">
                 <input
                   autoFocus
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search Bria's articles by keyword, topic, or title..."
-                  className="w-full rounded-xl border border-[#ddd5c8] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#30483b] focus:ring-2 focus:ring-[#30483b]/10"
+                  placeholder="Search Bria's articles by keyword, topic, or title"
+                  className="w-full rounded-xl border border-den-border bg-white px-4 py-3 text-base outline-none transition focus:border-den-forest focus:ring-4 focus:ring-den-forest/10"
                 />
               </div>
             </div>
           )}
         </section>
 
-        {/* Recurring Weekly Journal: THIS WEEK IN THE DEN */}
-        <section
-          id="this-week"
-          className="bg-[#30483b] px-6 py-20 text-white sm:py-24"
-        >
-          <div className="mx-auto max-w-7xl">
-            <div className="grid gap-10 lg:grid-cols-[0.72fr_1.28fr]">
-              <div className="flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#8a6a45]">
-                      <CalendarDays size={16} />
-                    </span>
+        {/* THIS WEEK IN THE DEN */}
+        <section id="this-week" className="bg-den-forest text-white">
+          <div className="mx-auto grid max-w-7xl gap-12 px-6 py-24 sm:py-28 lg:grid-cols-[0.7fr_1.3fr] lg:gap-20">
+            <div>
+              <h2 className="font-display text-2xl leading-[1.35] tracking-[-0.02em] sm:text-4xl">
+                This week in the Den.
+              </h2>
+              <p className="mt-6 max-w-[40ch] text-base leading-8 text-white/75">
+                The unpolished breakdown of our week: how we balance plans, pivots, and household
+                routines.
+              </p>
 
-                    <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#d9c7a9]">
-                      Bria&apos;s Recurring Weekly Journal
-                    </p>
-                  </div>
-
-                  <h2 className="mt-7 font-display text-3xl leading-[1.5] tracking-[-0.045em] sm:text-4xl">
-                    THIS WEEK
-                    <br />
-                    IN THE DEN.
-                  </h2>
-
-                  <p className="mt-6 max-w-md text-sm leading-7 text-white/70 sm:text-base">
-                    The unpolished breakdown of our week. Click through the four tabs
-                    to see how we balance plans, pivots, self-care, and household routines.
-                  </p>
-                </div>
-
-                <div className="mt-10 flex items-center gap-2">
-                  {weeklySections.map((section) => (
+              <div
+                role="tablist"
+                aria-label="This week in the Den"
+                className="mt-10 border-t border-white/15"
+              >
+                {weeklySections.map((section) => {
+                  const isActive = activeWeekSection === section.id;
+                  return (
                     <button
                       key={section.id}
                       type="button"
+                      role="tab"
+                      aria-selected={isActive}
                       onClick={() => setActiveWeekSection(section.id)}
-                      aria-label={section.label}
-                      className={`h-2.5 rounded-full transition-all ${
-                        activeWeekSection === section.id
-                          ? "w-10 bg-[#d9c7a9]"
-                          : "w-2.5 bg-white/25 hover:bg-white/50"
+                      className={`flex w-full items-center justify-between border-b border-white/15 py-4 text-left text-base transition ${
+                        isActive
+                          ? "font-semibold text-white"
+                          : "text-white/60 hover:text-white"
                       }`}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-[2rem] bg-[#f8f4ec] p-7 text-[#24352d] shadow-2xl sm:p-10">
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#8a6a45]">
-                    {activeWeeklySection.label}
-                  </span>
-
-                  <span className="text-[10px] font-medium text-[#8a8c83]">
-                    Updated Weekly by Bria
-                  </span>
-                </div>
-
-                <div className="mt-8 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eee7da] text-[#30483b]">
-                  <ActiveWeeklyIcon size={24} strokeWidth={1.5} />
-                </div>
-
-                <h3 className="mt-6 max-w-xl font-display text-xl leading-[1.6] tracking-[-0.035em] sm:text-2xl">
-                  {activeWeeklySection.title}
-                </h3>
-
-                <p className="mt-4 max-w-xl text-sm leading-7 text-[#59655e] sm:text-base">
-                  {activeWeeklySection.text}
-                </p>
-
-                <div className="mt-6 rounded-xl bg-[#eee7da]/70 p-4 border-l-4 border-[#8a6a45]">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#8a6a45]">
-                    Bria&apos;s Takeaway
-                  </p>
-                  <p className="mt-1 text-xs italic text-[#30483b]">
-                    &quot;{activeWeeklySection.takeaway}&quot;
-                  </p>
-                </div>
-
-                <div className="mt-8 flex items-center justify-between border-t border-[#e5ddd0] pt-6">
-                  <span className="text-xs text-[#8a8c83]">
-                    This Week in the Den
-                  </span>
-
-                  <div className="flex items-center gap-2">
-                    {weeklySections.map((section) => (
-                      <button
-                        key={section.id}
-                        onClick={() => setActiveWeekSection(section.id)}
-                        className={`px-3 py-1.5 rounded-full text-[10px] font-semibold transition ${
-                          activeWeekSection === section.id
-                            ? "bg-[#30483b] text-white"
-                            : "bg-[#eee7da] text-[#59655e] hover:bg-[#e0d6c5]"
+                    >
+                      {section.label}
+                      <span
+                        aria-hidden
+                        className={`h-2 w-2 rounded-full transition ${
+                          isActive ? "bg-[#d9c7a9]" : "bg-transparent"
                         }`}
-                      >
-                        {section.id.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                      />
+                    </button>
+                  );
+                })}
               </div>
+            </div>
+
+            <div
+              role="tabpanel"
+              className="relative rounded-2xl bg-den-paper p-8 text-den-dark shadow-lift before:absolute before:inset-y-0 before:left-8 before:w-px before:bg-den-terracotta/25 sm:p-12 sm:pl-16 sm:before:left-12"
+            >
+              <p className="text-sm font-semibold text-den-gold">
+                {activeWeeklySection.label}
+                <span className="font-normal text-den-muted"> · Updated weekly by Bria</span>
+              </p>
+
+              <h3 className="mt-5 max-w-xl font-display text-xl leading-[1.5] tracking-[-0.02em] text-den-forest sm:text-2xl">
+                {activeWeeklySection.title}
+              </h3>
+
+              <p className="mt-6 max-w-[58ch] text-lg leading-8 text-den-muted">
+                {activeWeeklySection.text}
+              </p>
+
+              <p className="mt-8 max-w-[52ch] border-l-2 border-den-gold pl-5 text-lg italic leading-8 text-den-forest">
+                &ldquo;{activeWeeklySection.takeaway}&rdquo;
+              </p>
             </div>
           </div>
         </section>
 
-        {/* Featured Slider */}
-        {featuredStories.length > 0 && (
-          <section className="px-6 py-24 sm:py-28">
-            <div className="mx-auto max-w-7xl">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#8a6a45] sm:text-xs">
-                    Featured Insights
-                  </p>
+        {/* FEATURED */}
+        {featured && (
+          <section className="mx-auto max-w-7xl px-6 py-24 sm:py-32">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+              <h2 className="max-w-xl font-display text-2xl leading-[1.35] tracking-[-0.02em] text-den-forest sm:text-3xl">
+                What we&apos;ve been talking about.
+              </h2>
 
-                  <h2 className="mt-5 font-display text-2xl leading-[1.5] tracking-[-0.045em] sm:text-3xl">
-                    WHAT WE&apos;VE BEEN
-                    <br />
-                    TALKING ABOUT.
-                  </h2>
-                </div>
-
-                <div className="flex items-center gap-2">
+              {featuredStories.length > 1 && (
+                <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={showPreviousFeatured}
-                    className="flex h-10 w-10 items-center justify-center rounded-full border border-[#d9d0c2] text-[#30483b] transition hover:bg-[#eee7da]"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-den-border text-den-forest transition hover:bg-den-sand"
                     aria-label="Previous story"
                   >
-                    <ArrowLeft size={16} />
+                    <ArrowLeft size={17} />
                   </button>
-
-                  <span className="px-2 text-xs text-[#8a8c83]">
-                    {String(featuredIndex + 1).padStart(2, "0")} /{" "}
-                    {String(featuredStories.length).padStart(2, "0")}
+                  <span className="min-w-[3.5rem] text-center text-sm text-den-muted">
+                    {(featuredIndex % featuredStories.length) + 1} of {featuredStories.length}
                   </span>
-
                   <button
                     type="button"
                     onClick={showNextFeatured}
-                    className="flex h-10 w-10 items-center justify-center rounded-full border border-[#d9d0c2] text-[#30483b] transition hover:bg-[#eee7da]"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-den-border text-den-forest transition hover:bg-den-sand"
                     aria-label="Next story"
                   >
-                    <ArrowRight size={16} />
+                    <ArrowRight size={17} />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <article className="mt-12 grid overflow-hidden rounded-3xl border border-den-border shadow-soft lg:grid-cols-[0.8fr_1.2fr]">
+              <div className="flex flex-col justify-between gap-10 bg-den-sand p-8 sm:p-12">
+                <p className="text-sm font-semibold text-den-gold">Bria&apos;s featured pick</p>
+                <p className="font-display text-lg leading-[1.8] text-den-forest sm:text-xl">
+                  {featured.subtitle}
+                </p>
+              </div>
+
+              <div className="flex flex-col justify-between gap-10 bg-white p-8 sm:p-12">
+                <div>
+                  <p className="text-sm text-den-muted">
+                    <span className="font-semibold text-den-gold">{featured.label}</span>
+                    {" · "}
+                    {featured.date}
+                  </p>
+
+                  <h3 className="mt-5 font-display text-xl leading-[1.55] tracking-[-0.02em] text-den-forest sm:text-2xl">
+                    {featured.title}
+                  </h3>
+
+                  <p className="mt-5 max-w-[58ch] text-base leading-8 text-den-muted">
+                    {featured.excerpt}
+                  </p>
+
+                  {featured.briaTip && (
+                    <p className="mt-7 max-w-[58ch] border-l-2 border-den-gold pl-5 text-base leading-7 text-den-muted">
+                      <span className="font-semibold text-den-forest">Bria&apos;s tip: </span>
+                      {featured.briaTip}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between border-t border-den-border pt-6">
+                  <span className="text-sm text-den-muted">{featured.readTime}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedArticle(featured)}
+                    className="text-sm font-semibold text-den-terracotta underline-offset-4 hover:underline"
+                  >
+                    Read the full article
                   </button>
                 </div>
               </div>
-
-              <article className="mt-14 overflow-hidden rounded-[2rem] bg-white shadow-sm">
-                <div className="grid min-h-[30rem] lg:grid-cols-[0.85fr_1.15fr]">
-                  <div className="flex flex-col items-center justify-center bg-[#dcd4c5] p-10 text-center">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#30483b] text-white shadow-md">
-                      <BookOpen size={30} strokeWidth={1.5} />
-                    </div>
-
-                    <p className="mt-6 text-[9px] font-bold uppercase tracking-[0.2em] text-[#8a6a45]">
-                      Bria&apos;s Featured Pick
-                    </p>
-
-                    <p className="mt-2 text-xs text-[#59655e] max-w-xs">
-                      {featuredStories[featuredIndex]?.subtitle}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-col justify-between p-8 sm:p-12">
-                    <div>
-                      <div className="flex flex-wrap items-center justify-between gap-4">
-                        <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#8a6a45]">
-                          {featuredStories[featuredIndex]?.label}
-                        </span>
-
-                        <span className="text-[9px] text-[#8a8c83]">
-                          {featuredStories[featuredIndex]?.date}
-                        </span>
-                      </div>
-
-                      <h3 className="mt-6 max-w-2xl font-display text-xl leading-[1.6] tracking-[-0.035em] sm:text-2xl text-[#24352d]">
-                        {featuredStories[featuredIndex]?.title}
-                      </h3>
-
-                      <p className="mt-4 max-w-2xl text-sm leading-7 text-[#59655e] sm:text-base">
-                        {featuredStories[featuredIndex]?.excerpt}
-                      </p>
-
-                      {featuredStories[featuredIndex]?.briaTip && (
-                        <div className="mt-6 rounded-xl bg-[#faf8f3] p-4 border-l-4 border-[#8a6a45]">
-                          <p className="text-xs font-bold uppercase tracking-wider text-[#8a6a45]">
-                            Bria&apos;s Tip
-                          </p>
-                          <p className="mt-1 text-xs text-[#59655e]">
-                            {featuredStories[featuredIndex]?.briaTip}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="mt-8 flex items-center justify-between border-t border-[#e8e1d6] pt-6">
-                      <span className="text-xs text-[#8a8c83]">
-                        {featuredStories[featuredIndex]?.readTime}
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={() => setSelectedArticle(featuredStories[featuredIndex])}
-                        className="group inline-flex items-center gap-2 text-sm font-semibold text-[#30483b]"
-                      >
-                        Read full article
-                        <ArrowRight
-                          size={16}
-                          className="transition-transform group-hover:translate-x-1"
-                        />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            </div>
+            </article>
           </section>
         )}
 
-        {/* Filtered Story Feed */}
-        <section className="bg-[#eee7da] px-6 py-24 sm:py-28">
-          <div className="mx-auto max-w-7xl">
+        {/* FEED */}
+        <section className="border-y border-den-border bg-white">
+          <div className="mx-auto max-w-7xl px-6 py-24 sm:py-32">
             <div className="flex items-end justify-between gap-6">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#8a6a45]">
-                  The Den Feed
-                </p>
-
-                <h2 className="mt-5 font-display text-2xl leading-[1.5] tracking-[-0.045em] sm:text-3xl">
-                  {activeCategory === "All"
-                    ? "EVERYTHING FROM BRIA."
-                    : activeCategory.toUpperCase()}
-                </h2>
-              </div>
-
-              <span className="hidden text-xs text-[#8a8c83] sm:block">
+              <h2 className="font-display text-2xl leading-[1.35] tracking-[-0.02em] text-den-forest sm:text-3xl">
+                {activeCategory === "All" ? "Everything from Bria." : activeCategory}
+              </h2>
+              <p className="hidden text-sm text-den-muted sm:block">
                 {filteredStories.length} {filteredStories.length === 1 ? "article" : "articles"}
-              </span>
+              </p>
             </div>
 
-            <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {filteredStories.map((story) => {
-                const StoryIcon = story.icon || BookOpen;
-                const isLiked = likedArticles[story.id];
+            {filteredStories.length > 0 ? (
+              <ul className="mt-12 border-b border-den-border">
+                {filteredStories.map((story) => {
+                  const isLiked = likedArticles[story.id];
 
-                return (
-                  <article
-                    key={story.id}
-                    className="group flex min-h-[26rem] flex-col justify-between rounded-[1.75rem] bg-white p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#24352d]/5 sm:p-8"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eee7da] text-[#30483b]">
-                          <StoryIcon size={18} strokeWidth={1.6} />
+                  return (
+                    <li key={story.id} className="border-t border-den-border">
+                      <article className="grid gap-5 py-9 sm:grid-cols-[0.5fr_1.5fr_auto] sm:gap-10">
+                        <div className="text-sm leading-6 text-den-muted">
+                          <p className="font-semibold text-den-gold">{story.label}</p>
+                          <p className="mt-1">{story.date}</p>
+                          <p>{story.readTime}</p>
                         </div>
 
-                        <span className="text-right text-[9px] font-bold uppercase tracking-[0.16em] text-[#8a6a45]">
-                          {story.label}
-                        </span>
-                      </div>
+                        <div>
+                          <h3 className="font-display text-base leading-[1.7] text-den-forest">
+                            {story.title}
+                          </h3>
+                          <p className="mt-3 max-w-[62ch] text-base leading-7 text-den-muted">
+                            {story.excerpt}
+                          </p>
+                        </div>
 
-                      <div className="mt-6">
-                        <h3 className="font-display text-base leading-[1.6] tracking-[-0.025em] text-[#24352d]">
-                          {story.title}
-                        </h3>
-
-                        <p className="mt-3 text-sm leading-7 text-[#59655e]">
-                          {story.excerpt}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-8 border-t border-[#e8e1d6] pt-5">
-                      <div className="flex items-center justify-between text-[10px] text-[#8a8c83]">
-                        <span>{story.date}</span>
-                        <span>{story.readTime}</span>
-                      </div>
-
-                      <div className="mt-4 flex items-center justify-between">
-                        <button
-                          type="button"
-                          onClick={() => toggleLike(story.id)}
-                          className={`flex items-center gap-1.5 text-xs font-semibold transition ${
-                            isLiked ? "text-red-500" : "text-[#59655e] hover:text-red-500"
-                          }`}
-                        >
-                          <Heart size={14} fill={isLiked ? "currentColor" : "none"} />
-                          <span>{story.likes + (isLiked ? 1 : 0)}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setSelectedArticle(story)}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#30483b] hover:underline"
-                        >
-                          Read Article
-                          <ArrowRight size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-
-            {filteredStories.length === 0 && (
-              <div className="mt-10 rounded-[2rem] bg-[#f8f4ec] p-12 text-center">
-                <p className="font-display text-sm text-[#30483b]">NO ARTICLES FOUND.</p>
-                <p className="mt-3 text-sm text-[#59655e]">
-                  Try adjusting your search query or selecting a different category tab.
+                        <div className="flex items-center gap-6 sm:flex-col sm:items-end sm:gap-4">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedArticle(story)}
+                            className="text-sm font-semibold text-den-terracotta underline-offset-4 hover:underline"
+                          >
+                            Read article
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleLike(story.id)}
+                            aria-pressed={Boolean(isLiked)}
+                            aria-label={`Like ${story.title}`}
+                            className={`flex items-center gap-1.5 text-sm font-semibold transition ${
+                              isLiked ? "text-red-500" : "text-den-muted hover:text-red-500"
+                            }`}
+                          >
+                            <Heart size={15} fill={isLiked ? "currentColor" : "none"} />
+                            {story.likes + (isLiked ? 1 : 0)}
+                          </button>
+                        </div>
+                      </article>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div className="mt-12 rounded-2xl border border-dashed border-den-border bg-den-paper px-6 py-12">
+                <p className="text-lg font-semibold text-den-forest">No articles found.</p>
+                <p className="mt-2 max-w-[44ch] text-base leading-7 text-den-muted">
+                  Try a different search, or pick another category.
                 </p>
               </div>
             )}
           </div>
         </section>
 
-        {/* Interactive Article Modal Reader */}
+        {/* ARTICLE READER */}
         {selectedArticle && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-            <div className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[2rem] bg-[#f8f4ec] p-6 text-[#24352d] shadow-2xl sm:p-10">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-den-dark/70 p-4 backdrop-blur-sm"
+            onClick={() => setSelectedArticle(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="article-title"
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-den-paper p-7 text-den-dark shadow-lift sm:p-12"
+            >
               <button
                 type="button"
                 onClick={() => setSelectedArticle(null)}
-                className="absolute right-6 top-6 flex h-9 w-9 items-center justify-center rounded-full bg-[#eee7da] text-[#30483b] transition hover:bg-[#30483b] hover:text-white"
-                aria-label="Close modal"
+                className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full bg-den-sand text-den-forest transition hover:bg-den-forest hover:text-white"
+                aria-label="Close article"
               >
                 <X size={18} />
               </button>
 
-              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#8a6a45]">
-                <Tag size={13} />
-                <span>{selectedArticle.category}</span>
-                <span>•</span>
-                <span>{selectedArticle.date}</span>
-              </div>
+              <p className="pr-12 text-sm text-den-muted">
+                <span className="font-semibold text-den-gold">{selectedArticle.category}</span>
+                {" · "}
+                {selectedArticle.date}
+              </p>
 
-              <h2 className="mt-5 font-display text-2xl leading-[1.4] tracking-[-0.04em] sm:text-3xl text-[#30483b]">
+              <h2
+                id="article-title"
+                className="mt-5 font-display text-2xl leading-[1.45] tracking-[-0.02em] text-den-forest sm:text-3xl"
+              >
                 {selectedArticle.title}
               </h2>
 
-              <p className="mt-3 text-base italic text-[#59655e]">
+              <p className="mt-4 text-lg italic leading-8 text-den-muted">
                 {selectedArticle.subtitle}
               </p>
 
-              <div className="mt-6 flex items-center gap-3 border-y border-[#ddd5c8] py-4">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#30483b] text-sm font-bold text-white">
-                  B
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-[#30483b]">Written by Bria</p>
-                  <p className="text-[10px] text-[#8a8c83]">The Beaver Den Content Creator &amp; Planner</p>
-                </div>
-              </div>
+              <p className="mt-7 border-y border-den-border py-4 text-sm text-den-muted">
+                Written by <span className="font-semibold text-den-forest">Bria</span>, The Beaver
+                Den content creator &amp; planner
+              </p>
 
-              <div className="mt-6 space-y-4 text-sm leading-8 text-[#48544d] sm:text-base">
+              <div className="mt-8 max-w-[62ch] space-y-5 text-lg leading-8 text-[#48544d]">
                 {selectedArticle.content.map((paragraph, index) => (
                   <p key={index}>{paragraph}</p>
                 ))}
               </div>
 
               {selectedArticle.briaTip && (
-                <div className="mt-8 rounded-2xl bg-[#eee7da] p-6 border-l-4 border-[#8a6a45]">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#8a6a45]">
-                    Bria&apos;s Pro-Tip
-                  </p>
-                  <p className="mt-2 text-sm leading-6 text-[#30483b]">
-                    {selectedArticle.briaTip}
-                  </p>
-                </div>
+                <p className="mt-10 max-w-[62ch] border-l-2 border-den-gold pl-5 text-lg leading-8 text-den-forest">
+                  <span className="font-semibold">Bria&apos;s pro-tip: </span>
+                  {selectedArticle.briaTip}
+                </p>
               )}
 
-              <div className="mt-10 flex items-center justify-between border-t border-[#ddd5c8] pt-6">
+              <div className="mt-12 flex items-center justify-between border-t border-den-border pt-6">
                 <button
                   type="button"
                   onClick={() => toggleLike(selectedArticle.id)}
-                  className="flex items-center gap-2 text-xs font-semibold text-[#8a6a45]"
+                  className="flex items-center gap-2 text-sm font-semibold text-den-gold"
                 >
                   <Heart
-                    size={16}
+                    size={17}
                     fill={likedArticles[selectedArticle.id] ? "currentColor" : "none"}
                   />
-                  <span>
-                    {selectedArticle.likes + (likedArticles[selectedArticle.id] ? 1 : 0)} Likes
-                  </span>
+                  {selectedArticle.likes + (likedArticles[selectedArticle.id] ? 1 : 0)} likes
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setSelectedArticle(null)}
-                  className="rounded-xl bg-[#30483b] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#24352d]"
+                  className="rounded-full bg-den-forest px-6 py-3 text-sm font-semibold text-white transition hover:bg-den-dark"
                 >
-                  Close Article
+                  Close article
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* Finds Connection */}
-        <section className="px-6 py-24 sm:py-28">
-          <div className="mx-auto max-w-7xl">
-            <div className="grid gap-10 lg:grid-cols-[0.7fr_1.3fr] lg:items-start">
-              <div>
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#30483b] text-white">
-                  <Tag size={18} />
-                </div>
-
-                <p className="mt-6 text-[10px] font-bold uppercase tracking-[0.25em] text-[#8a6a45]">
-                  From the Journal to Finds
-                </p>
-
-                <h2 className="mt-5 font-display text-2xl leading-[1.6] tracking-[-0.045em] sm:text-3xl">
-                  THINGS WE&apos;RE
-                  <br />
-                  ACTUALLY USING.
-                </h2>
-
-                <p className="mt-6 max-w-md text-sm leading-7 text-[#59655e]">
-                  Every article I write leads naturally into the products, books, and household
-                  organization tools that keep our family running smoothly.
-                </p>
-
-                <Link
-                  href="/finds"
-                  className="group mt-7 inline-flex items-center gap-2 text-sm font-semibold text-[#30483b]"
-                >
-                  Explore Den Finds
-                  <ArrowRight
-                    size={16}
-                    className="transition-transform group-hover:translate-x-1"
-                  />
-                </Link>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-3">
-                {findsPreview.map((find) => (
-                  <article
-                    key={find.name}
-                    className="rounded-[1.5rem] border border-[#e3dccf] bg-white p-6 transition-all hover:-translate-y-1 hover:shadow-lg"
-                  >
-                    <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#8a6a45]">
-                      {find.category}
-                    </p>
-
-                    <h3 className="mt-4 text-sm font-semibold leading-6 text-[#30483b]">
-                      {find.name}
-                    </h3>
-
-                    <p className="mt-3 text-xs leading-6 text-[#59655e]">
-                      {find.description}
-                    </p>
-
-                    <Link
-                      href="/finds"
-                      className="mt-5 inline-block text-xs font-semibold text-[#30483b] hover:underline"
-                    >
-                      See the find →
-                    </Link>
-                  </article>
-                ))}
-              </div>
+        {/* FINDS */}
+        <section className="bg-den-cream">
+          <div className="mx-auto grid max-w-7xl gap-14 px-6 py-24 sm:py-32 lg:grid-cols-[0.7fr_1.3fr] lg:gap-20">
+            <div>
+              <h2 className="font-display text-2xl leading-[1.35] tracking-[-0.02em] text-den-forest sm:text-3xl">
+                Things we&apos;re actually using.
+              </h2>
+              <p className="mt-6 max-w-[44ch] text-base leading-8 text-den-muted">
+                Every article I write leads naturally into the products, books, and household
+                organization tools that keep our family running smoothly.
+              </p>
+              <Link
+                href="/finds"
+                className="mt-8 inline-block text-sm font-semibold text-den-forest underline underline-offset-4 hover:text-den-terracotta"
+              >
+                Explore Den Finds
+              </Link>
             </div>
+
+            <ul className="border-b border-den-border">
+              {findsPreview.map((find) => (
+                <li key={find.name} className="border-t border-den-border">
+                  <Link
+                    href="/finds"
+                    className="group grid gap-2 py-7 transition hover:bg-white/60 sm:grid-cols-[0.5fr_1.5fr] sm:gap-8 sm:px-4"
+                  >
+                    <span className="text-sm font-semibold text-den-gold">{find.category}</span>
+                    <span>
+                      <span className="block text-lg font-bold text-den-forest group-hover:text-den-terracotta">
+                        {find.name}
+                      </span>
+                      <span className="mt-2 block max-w-[54ch] text-base leading-7 text-den-muted">
+                        {find.description}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
-        {/* Newsletter Section */}
-        <section className="bg-[#30483b] px-6 py-24 text-white sm:py-28">
-          <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_0.75fr] lg:items-center lg:gap-24">
+        {/* NEWSLETTER */}
+        <section className="bg-den-forest text-white">
+          <div className="mx-auto grid max-w-7xl gap-12 px-6 py-24 sm:py-28 lg:grid-cols-[1fr_0.85fr] lg:items-center lg:gap-24">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#d9c7a9] sm:text-xs">
-                Take the Den with you
-              </p>
-
-              <h2 className="mt-5 max-w-2xl font-display text-2xl leading-[1.55] tracking-[-0.045em] sm:text-3xl lg:text-4xl">
-                THE WEEKLY
-                <br />
-                DEN.
+              <h2 className="font-display text-2xl leading-[1.35] tracking-[-0.02em] sm:text-4xl">
+                The Weekly Den.
               </h2>
-
-              <p className="mt-7 max-w-xl text-base leading-8 text-white/70">
-                What we did, what we&apos;re loving, what we&apos;re learning, and the
-                occasional homeschool secret Bria thinks you should know about.
+              <p className="mt-7 max-w-[50ch] text-lg leading-8 text-white/75">
+                What we did, what we&apos;re loving, what we&apos;re learning, and the occasional
+                homeschool secret Bria thinks you should know about.
               </p>
             </div>
 
-            <div className="rounded-[2rem] bg-[#f8f4ec] p-7 text-[#24352d] sm:p-9">
-              <Tag size={20} className="text-[#8a6a45]" />
-
-              <h3 className="mt-5 font-display text-base leading-[1.7] tracking-[-0.025em]">
-                JOIN THE WEEKLY DEN
-              </h3>
-
+            <div className="rounded-2xl bg-den-paper p-8 text-den-dark sm:p-10">
               {!subscribed ? (
                 <>
-                  <p className="mt-3 text-sm leading-6 text-[#59655e]">
+                  <h3 className="font-display text-base leading-[1.7] text-den-forest">
+                    Join the Weekly Den
+                  </h3>
+                  <p className="mt-3 text-base leading-7 text-den-muted">
                     One useful email from Bria every Sunday. No clutter.
                   </p>
 
-                  <form onSubmit={handleSubscribe} className="mt-6 space-y-3">
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder="Your email address"
-                      className="w-full rounded-xl border border-[#ddd5c8] bg-white px-4 py-3.5 text-sm text-[#24352d] outline-none transition focus:border-[#30483b] focus:ring-2 focus:ring-[#30483b]/10"
-                    />
+                  <form onSubmit={handleSubscribe} className="mt-7 space-y-4">
+                    <div>
+                      <label htmlFor="newsletter-email" className="sr-only">
+                        Your email address
+                      </label>
+                      <input
+                        id="newsletter-email"
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        placeholder="Your email address"
+                        className="w-full rounded-xl border border-den-border bg-white px-4 py-3.5 text-base outline-none transition placeholder:text-[#a39a8e] focus:border-den-forest focus:ring-4 focus:ring-den-forest/10"
+                      />
+                    </div>
+
+                    {subscribeError && (
+                      <p role="alert" className="text-sm leading-6 text-red-700">
+                        {subscribeError}
+                      </p>
+                    )}
 
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#30483b] px-5 py-3.5 text-sm font-semibold text-white transition-all hover:bg-[#24382d] disabled:opacity-50"
+                      className="w-full rounded-full bg-den-forest px-6 py-4 text-sm font-semibold text-white shadow-soft transition hover:bg-den-dark disabled:opacity-50"
                     >
                       {submitting ? "Joining..." : "Join the Den"}
-                      <ArrowRight size={16} />
                     </button>
                   </form>
+
+                  <p className="mt-5 text-xs text-den-muted">You can unsubscribe anytime.</p>
                 </>
               ) : (
-                <div className="mt-6 rounded-2xl bg-[#eee7da] p-5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#30483b] text-white">
-                    <Check size={17} />
+                <div role="status">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-den-forest text-white">
+                    <Check size={18} />
                   </div>
-
-                  <p className="mt-4 text-sm font-semibold text-[#30483b]">
-                    You&apos;re on the list.
-                  </p>
-
-                  <p className="mt-2 text-xs leading-6 text-[#59655e]">
-                    We&apos;ll save the good stuff for you in your inbox!
+                  <p className="mt-5 text-lg font-bold text-den-forest">You&apos;re on the list.</p>
+                  <p className="mt-2 text-base leading-7 text-den-muted">
+                    We&apos;ll save the good stuff for you in your inbox.
                   </p>
                 </div>
               )}
-
-              <p className="mt-4 text-[10px] leading-5 text-[#8a8c83]">
-                You can unsubscribe anytime.
-              </p>
             </div>
           </div>
         </section>
 
-        {/* Final CTA */}
-        <section className="px-6 py-24 sm:py-28">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#8a6a45]">
-              More from The Beaver Den
-            </p>
+        {/* CLOSING */}
+        <section className="bg-den-sand">
+          <div className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-6 py-20 sm:py-24 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="max-w-2xl font-display text-xl leading-snug text-den-forest sm:text-2xl">
+                There&apos;s more inside the Den.
+              </h2>
+              <p className="mt-4 max-w-[56ch] text-base leading-7 text-den-muted">
+                Explore the homeschool side of The Beaver Den and see how Bria builds personalized
+                blueprints for families.
+              </p>
+            </div>
 
-            <h2 className="mt-5 font-display text-2xl leading-[1.55] tracking-[-0.045em] sm:text-3xl">
-              THERE&apos;S MORE
-              <br />
-              INSIDE THE DEN.
-            </h2>
-
-            <p className="mx-auto mt-6 max-w-xl text-base leading-8 text-[#59655e]">
-              Explore the homeschool side of The Beaver Den and see how Bria builds
-              personalized blueprints for families.
-            </p>
-
-            <Link
-              href="/homeschool/start-here"
-              className="group mt-9 inline-flex items-center gap-2 rounded-full bg-[#30483b] px-7 py-4 text-sm font-semibold text-white shadow-lg shadow-[#30483b]/10 transition-all hover:-translate-y-0.5 hover:bg-[#24382d]"
-            >
-              Start Your Homeschool Assessment
-              <ArrowRight
-                size={17}
-                className="transition-transform group-hover:translate-x-1"
-              />
+            <Link href="/homeschool/start-here" className={`${primaryBtn} shrink-0`}>
+              Start the family intake
             </Link>
           </div>
         </section>
