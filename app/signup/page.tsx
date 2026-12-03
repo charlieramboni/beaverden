@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import AuthShell from "@/components/auth/AuthShell";
+import { postConfirmPath, readPendingIntakeFlag, readSelectedPackage } from "@/lib/intake/pending";
 
 const inputClass =
   "w-full rounded-xl border border-den-border bg-white px-4 py-3.5 text-base outline-none transition placeholder:text-[#a39a8e] focus:border-den-forest focus:ring-4 focus:ring-den-forest/10";
@@ -21,6 +22,7 @@ export default function SignupPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [checkEmail, setCheckEmail] = useState(false);
+  const [pendingIntake, setPendingIntake] = useState(false);
 
   async function handleSignup(e: FormEvent) {
     e.preventDefault();
@@ -38,30 +40,15 @@ export default function SignupPage() {
 
     setLoading(true);
 
-    let hasPendingIntake = false;
-    let selectedPackage: "semester" | "annual" | null = null;
-
-    try {
-      hasPendingIntake = localStorage.getItem("beaver-intake-pending") === "1";
-
-      const savedPackage = localStorage.getItem("beaver-selected-package");
-
-      if (savedPackage === "semester" || savedPackage === "annual") {
-        selectedPackage = savedPackage;
-      }
-    } catch {
-      /* ignore */
-    }
+    const hasPendingIntake = readPendingIntakeFlag();
+    const selectedPackage = readSelectedPackage();
+    setPendingIntake(hasPendingIntake);
 
     const familySetupPath = selectedPackage
       ? `/homeschool/family-setup?package=${selectedPackage}`
       : "/homeschool/family-setup";
 
-    const next = hasPendingIntake
-      ? selectedPackage
-        ? `/homeschool/start-here?package=${selectedPackage}`
-        : "/homeschool/start-here"
-      : familySetupPath;
+    const next = hasPendingIntake ? postConfirmPath(selectedPackage) : familySetupPath;
 
     const { data, error: signUpError } = await supabase.auth.signUp({
       email,
@@ -111,8 +98,13 @@ export default function SignupPage() {
         >
           <p className="text-base font-semibold">Check your email.</p>
           <p className="mt-2">
-            We sent a confirmation link to <strong>{email}</strong>. Open it to finish setting up
+            We sent a confirmation link to <strong>{email}</strong>. Open that link to confirm
             your account. If you do not see it, check your spam folder.
+          </p>
+          <p className="mt-3">
+            {pendingIntake
+              ? "After you confirm, we will save the intake answers from this device and take you to choose your package."
+              : "After you confirm, you will continue setting up your family so you can choose a package."}
           </p>
         </div>
       ) : (

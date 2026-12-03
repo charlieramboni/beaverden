@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import AuthShell from "@/components/auth/AuthShell";
+import { postConfirmPath, readPendingIntakeFlag, readSelectedPackage } from "@/lib/intake/pending";
 
 const inputClass =
   "w-full rounded-xl border border-den-border bg-white px-4 py-3.5 text-base outline-none transition placeholder:text-[#a39a8e] focus:border-den-forest focus:ring-4 focus:ring-den-forest/10";
@@ -53,25 +54,11 @@ export default function LoginPage() {
       if (profile?.role === "admin" || profile?.role === "staff") {
         destination = "/admin";
       } else {
-        let hasPendingIntake = false;
-        let selectedPackage: "semester" | "annual" | null = null;
-
-        try {
-          hasPendingIntake = localStorage.getItem("beaver-intake-pending") === "1";
-
-          const savedPackage = localStorage.getItem("beaver-selected-package");
-
-          if (savedPackage === "semester" || savedPackage === "annual") {
-            selectedPackage = savedPackage;
-          }
-        } catch {
-          /* ignore */
-        }
+        const hasPendingIntake = readPendingIntakeFlag();
+        const selectedPackage = readSelectedPackage();
 
         if (hasPendingIntake) {
-          destination = selectedPackage
-            ? `/homeschool/start-here?package=${selectedPackage}`
-            : "/homeschool/start-here";
+          destination = postConfirmPath(selectedPackage);
         } else if (selectedPackage) {
           destination = `/homeschool/family-setup?package=${selectedPackage}`;
         }
