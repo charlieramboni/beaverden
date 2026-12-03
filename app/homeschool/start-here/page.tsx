@@ -555,6 +555,7 @@ export default function StartHerePage() {
       let nextAnswers: Answers = local?.answers ?? {};
       let nextStep = Math.min(Math.max(local?.step ?? 0, 0), questions.length - 1);
       let nextCompleted = Boolean(local?.completed);
+      let userFound = false;
 
       try {
         const {
@@ -562,6 +563,7 @@ export default function StartHerePage() {
         } = await supabase.auth.getUser();
 
         if (user) {
+          userFound = true;
           if (!cancelled) setLoggedIn(true);
 
           let query = supabase
@@ -581,6 +583,7 @@ export default function StartHerePage() {
             nextAnswers = fromRows(Array.isArray(row.answers) ? row.answers : []);
             nextCompleted = row.status === "submitted";
             nextStep = nextCompleted ? questions.length - 1 : 0;
+            if (nextCompleted && !cancelled) setSaveState("saved");
             if (!nextCompleted) {
               const firstUnanswered = questions.findIndex((q) => !nextAnswers[q.id]?.length);
               nextStep = firstUnanswered === -1 ? 0 : firstUnanswered;
@@ -597,6 +600,9 @@ export default function StartHerePage() {
       }
 
       if (cancelled) return;
+      // Guests who already finished (reload, new tab, Back from /signup) need the
+      // create-account card. Without this the save state stays "idle" and the card is blank.
+      if (nextCompleted && !userFound) setSaveState("anon");
       setAnswers(nextAnswers);
       setCurrentQuestion(nextStep);
       setCompleted(nextCompleted);
@@ -735,16 +741,24 @@ export default function StartHerePage() {
                   <p className="mt-3 text-sm leading-7 text-den-muted">
                     Bria will use them as the foundation for {childName ? `${childName}'s` : "your"} personalized Blueprint.
                   </p>
-                  <Link
-                    href="/dashboard"
-                    className="mt-6 inline-flex items-center gap-2 rounded-full bg-den-forest px-6 py-3 text-sm font-semibold text-white transition hover:bg-den-dark"
-                  >
-                    Go to dashboard <ArrowRight size={16} />
-                  </Link>
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <Link
+                      href={`/homeschool/checkout${selectedPackage ? `?package=${selectedPackage}` : ""}`}
+                      className="inline-flex items-center gap-2 rounded-full bg-den-forest px-6 py-3 text-sm font-semibold text-white transition hover:bg-den-dark"
+                    >
+                      Choose your package <ArrowRight size={16} />
+                    </Link>
+                    <Link
+                      href="/dashboard"
+                      className="inline-flex items-center gap-2 rounded-full border border-den-forest px-6 py-3 text-sm font-semibold text-den-forest transition hover:bg-den-forest hover:text-white"
+                    >
+                      Go to dashboard
+                    </Link>
+                  </div>
                 </>
               )}
 
-              {!saving && saveState === "anon" && (
+              {!saving && (saveState === "anon" || (saveState === "idle" && !loggedIn)) && (
                 <>
                   <p className="text-sm font-semibold text-den-dark">
                     One more step: create an account to save these answers.
@@ -786,13 +800,26 @@ export default function StartHerePage() {
                   </button>
                 </>
               )}
+
+              {!saving && saveState === "idle" && loggedIn && (
+                <>
+                  <p className="text-sm font-semibold text-den-dark">Your answers are ready to save.</p>
+                  <button
+                    type="button"
+                    onClick={retrySave}
+                    className="mt-6 inline-flex items-center gap-2 rounded-full bg-den-forest px-6 py-3 text-sm font-semibold text-white transition hover:bg-den-dark"
+                  >
+                    Save my answers <ArrowRight size={16} />
+                  </button>
+                </>
+              )}
             </div>
 
             <Link
-              href="/dashboard"
+              href={loggedIn ? "/dashboard" : "/pricing"}
               className="mt-8 text-sm font-semibold text-den-muted hover:text-den-dark"
             >
-              ← Back to Dashboard
+              {loggedIn ? "← Back to Dashboard" : "See packages and pricing"}
             </Link>
           </div>
         </main>
@@ -807,10 +834,10 @@ export default function StartHerePage() {
         <div className="mx-auto max-w-4xl px-6 py-10 sm:py-14">
           <div className="mb-10 flex items-center justify-between">
             <Link
-              href="/dashboard"
+              href={loggedIn ? "/dashboard" : "/"}
               className="inline-flex items-center gap-2 text-sm font-semibold text-den-muted transition-colors hover:text-den-dark"
             >
-              <Home size={15} /> Dashboard
+              <Home size={15} /> {loggedIn ? "Dashboard" : "Home"}
             </Link>
 
             <span className="text-sm font-semibold text-den-gold">
