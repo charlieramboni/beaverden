@@ -5,6 +5,12 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Home, User } from "lucide-react";
 import Header from "@/components/site/Header";
 import { createClient } from "@/lib/supabase/client";
+import {
+  INTAKE_PENDING_KEY as BASE_PENDING_KEY,
+  INTAKE_STORAGE_KEY as BASE_STORAGE_KEY,
+  isSelectedPackage,
+  packageSelectionPath,
+} from "@/lib/intake/pending";
 
 type Question = {
   id: number;
@@ -343,9 +349,6 @@ const questions: Question[] = [
   },
 ];
 
-const BASE_STORAGE_KEY = "beaver-intake-v1";
-const BASE_PENDING_KEY = "beaver-intake-pending";
-
 type Answers = Record<number, string[]>;
 type SaveState = "idle" | "saved" | "anon" | "error";
 
@@ -381,6 +384,8 @@ export default function StartHerePage() {
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [saving, setSaving] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState<"semester" | "annual" | null>(null);
+  const [continuing, setContinuing] = useState(false);
+  const shouldContinueRef = useRef(false);
 
   // Per-child state
   const [childId, setChildId] = useState<string | null>(null);
@@ -508,12 +513,11 @@ export default function StartHerePage() {
         setChildId(queryChild);
       }
 
-      const validPackage =
-        queryPackage === "semester" || queryPackage === "annual"
-          ? queryPackage
-          : savedPackage === "semester" || savedPackage === "annual"
-            ? savedPackage
-            : null;
+      const validPackage = isSelectedPackage(queryPackage)
+        ? queryPackage
+        : isSelectedPackage(savedPackage)
+          ? savedPackage
+          : null;
 
       if (validPackage) {
         setSelectedPackage(validPackage);
@@ -556,6 +560,22 @@ export default function StartHerePage() {
       let nextStep = Math.min(Math.max(local?.step ?? 0, 0), questions.length - 1);
       let nextCompleted = Boolean(local?.completed);
       let userFound = false;
+      let savedOk = false;
+
+      let hadPending = false;
+      try {
+        const activePendingKey = queryChild
+          ? `${BASE_PENDING_KEY}-${queryChild}`
+          : BASE_PENDING_KEY;
+        hadPending = localStorage.getItem(activePendingKey) === "1";
+      } catch {
+        /* ignore */
+      }
+
+      const wantContinue = params.get("continue") === "1" || hadPending;
+      // Only show the "saving / next step" state early when we arrived from auth.
+      // Guests with a pending flag who reload start-here should still see the create-account card.
+      if (params.get("continue") === "1" && !cancelled) setContinuing(true);
 
       try {
         const {
@@ -583,15 +603,20 @@ export default function StartHerePage() {
             nextAnswers = fromRows(Array.isArray(row.answers) ? row.answers : []);
             nextCompleted = row.status === "submitted";
             nextStep = nextCompleted ? questions.length - 1 : 0;
-            if (nextCompleted && !cancelled) setSaveState("saved");
+            if (nextCompleted) {
+              savedOk = true;
+              if (!cancelled) setSaveState("saved");
+            }
             if (!nextCompleted) {
               const firstUnanswered = questions.findIndex((q) => !nextAnswers[q.id]?.length);
               nextStep = firstUnanswered === -1 ? 0 : firstUnanswered;
             }
           } else if (localHasData && nextCompleted && row?.status !== "submitted") {
             const result = await syncToSupabase(nextAnswers, true, queryChild);
+            savedOk = result === "saved";
             if (!cancelled) setSaveState(result);
           } else if (nextCompleted && row?.status === "submitted") {
+            savedOk = true;
             if (!cancelled) setSaveState("saved");
           }
         }
@@ -600,6 +625,20 @@ export default function StartHerePage() {
       }
 
       if (cancelled) return;
+      shouldContinueRef.current = wantContinue && nextCompleted;
+
+      if (wantContinue && nextCompleted && userFound && savedOk) {
+        setContinuing(true);
+        setAnswers(nextAnswers);
+        setCurrentQuestion(nextStep);
+        setCompleted(nextCompleted);
+        setHydrated(true);
+        window.location.replace(packageSelectionPath(validPackage));
+        return;
+      }
+
+      if (wantContinue && !cancelled) setContinuing(false);
+
       // Guests who already finished (reload, new tab, Back from /signup) need the
       // create-account card. Without this the save state stays "idle" and the card is blank.
       if (nextCompleted && !userFound) setSaveState("anon");
@@ -696,13 +735,27 @@ export default function StartHerePage() {
     const result = await syncToSupabase(answers, true, childId);
     setSaveState(result);
     setSaving(false);
+
+    if (result === "saved" && shouldContinueRef.current) {
+      setContinuing(true);
+      window.location.replace(packageSelectionPath(selectedPackage));
+    }
   }
 
-  if (!hydrated) {
+  if (!hydrated || continuing) {
     return (
       <>
         <Header />
-        <main className="min-h-[calc(100vh-5rem)] bg-den-paper" />
+        <main className="min-h-[calc(100vh-5rem)] bg-den-paper px-6 py-20">
+          {continuing ? (
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-sm font-semibold text-den-dark">Saving your answers...</p>
+              <p className="mt-3 text-sm leading-7 text-den-muted">
+                Next we will take you to choose your package.
+              </p>
+            </div>
+          ) : null}
+        </main>
       </>
     );
   }
