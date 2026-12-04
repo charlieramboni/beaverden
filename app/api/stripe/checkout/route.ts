@@ -22,6 +22,7 @@ export async function POST(request: Request) {
     // 2. Only the two approved packages.
     const body = await request.json();
     const packageName = body.package;
+    const childId = typeof body.childId === "string" ? body.childId : null;
 
     if (packageName !== "semester" && packageName !== "annual") {
       return NextResponse.json(
@@ -76,12 +77,34 @@ export async function POST(request: Request) {
       );
     }
 
-    // 4. The 20-question intake must be finished for at least one child.
+    // Semester packages belong to one child; annual packages cover the family.
+    if (packageName === "semester" && !childId) {
+      return NextResponse.json(
+        { error: "Choose which child this semester package is for.", code: "child_required" },
+        { status: 400 }
+      );
+    }
+
+    if (childId) {
+      const { data: selectedChild, error: childError } = await supabase
+        .from("children")
+        .select("id")
+        .eq("id", childId)
+        .eq("family_id", membership.family_id)
+        .maybeSingle();
+      if (childError) throw childError;
+      if (!selectedChild) {
+        return NextResponse.json({ error: "The selected child does not belong to this family." }, { status: 403 });
+      }
+    }
+
+    // 4. The 20-question intake must be finished for the selected child or family.
     const { data: intake } = await supabase
       .from("intake_responses")
       .select("status")
       .eq("user_id", user.id)
       .eq("status", "submitted")
+      .eq("child_id", packageName === "semester" ? childId : null)
       .limit(1)
       .maybeSingle();
 
@@ -134,12 +157,14 @@ export async function POST(request: Request) {
         user_id: user.id,
         family_id: membership.family_id,
         package: packageName,
+        child_id: packageName === "semester" ? childId! : "",
       },
       payment_intent_data: {
         metadata: {
           user_id: user.id,
           family_id: membership.family_id,
           package: packageName,
+          child_id: packageName === "semester" ? childId! : "",
         },
       },
       success_url: `${siteUrl}/dashboard?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
@@ -158,6 +183,7 @@ export async function POST(request: Request) {
       user_id: user.id,
       family_id: membership.family_id,
       package: packageName,
+      child_id: packageName === "semester" ? childId : null,
       stripe_checkout_session_id: session.id,
       status: "pending",
     });
