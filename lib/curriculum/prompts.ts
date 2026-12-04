@@ -4,7 +4,7 @@ import type {
   CurriculumWeek,
 } from "./types";
 
-export const WEEKS_PER_BATCH = 3;
+export const WEEKS_PER_BATCH = 2;
 
 export function getPackageDuration(pkg: BlueprintPackage): 18 | 36 {
   return pkg === "annual" ? 36 : 18;
