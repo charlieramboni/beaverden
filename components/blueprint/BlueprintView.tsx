@@ -23,6 +23,7 @@ export default function BlueprintView({
   );
 
   const tips: string[] = Array.isArray(data.bria_pro_tips) ? data.bria_pro_tips : [];
+  const weeks: any[] = Array.isArray(data.weeks) ? data.weeks : [];
 
   // Older blueprints used a different shape; keep them readable.
   const legacySubjects: string[] = Array.isArray(data.subjects) ? data.subjects : [];
@@ -93,6 +94,99 @@ export default function BlueprintView({
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {weeks.length > 0 && (
+        <div className="border-t border-den-border pt-6">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-den-gold">
+            {data.duration_weeks || weeks.length}-Week Curriculum
+          </h3>
+          <p className="mt-2 text-sm leading-6 text-den-muted">
+            Complete teaching plans, assignments, materials, and weekly enrichment.
+          </p>
+          <div className="mt-5 space-y-4">
+            {weeks.map((week) => (
+              <details key={week.week_number} className="rounded-2xl border border-den-border bg-den-paper p-5">
+                <summary className="cursor-pointer font-semibold text-den-forest">
+                  Week {week.week_number}: {week.theme}
+                </summary>
+                <p className="mt-3 text-sm leading-6 text-den-muted">{week.essential_question}</p>
+                {Array.isArray(week.learning_goals) && (
+                  <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-den-muted">
+                    {week.learning_goals.map((goal: string, i: number) => <li key={i}>{goal}</li>)}
+                  </ul>
+                )}
+                <div className="mt-5 space-y-4">
+                  {(week.days || []).map((day: any) => (
+                    <section key={day.day} className="rounded-xl border border-den-border bg-white p-4">
+                      <h4 className="font-bold text-den-forest">{day.day}: {day.focus}</h4>
+                      {(day.lessons || []).map((lesson: any, i: number) => (
+                        <article key={i} className="mt-4 border-t border-den-border pt-4">
+                          <p className="text-xs font-bold uppercase tracking-wider text-den-gold">{lesson.subject} · {lesson.duration_minutes} min</p>
+                          <h5 className="mt-1 font-semibold text-den-forest">{lesson.title}</h5>
+                          <p className="mt-2 text-sm text-den-muted"><strong>Goal:</strong> {lesson.objective}</p>
+                          <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-den-muted"><strong>Parent teaching guide:</strong> {lesson.teaching_script}</p>
+                          {[
+                            ["Materials", lesson.materials],
+                            ["Prepare", lesson.parent_prep],
+                            ["Teaching steps", lesson.teaching_steps],
+                            ["Guided practice", lesson.guided_practice],
+                            ["Independent assignment", lesson.independent_assignment],
+                            ["Check understanding", lesson.assessment],
+                            ["Support", lesson.differentiation?.support],
+                            ["Extension", lesson.differentiation?.extension],
+                          ].map(([label, items]: any) => Array.isArray(items) && items.length > 0 && (
+                            <div key={label} className="mt-3">
+                              <p className="text-xs font-bold text-den-forest">{label}</p>
+                              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-den-muted">
+                                {items.map((item: string, index: number) => <li key={index}>{item}</li>)}
+                              </ul>
+                            </div>
+                          ))}
+                          {lesson.printable && (
+                            <div className="mt-4 rounded-xl bg-den-paper p-4">
+                              <p className="font-semibold text-den-forest">{lesson.printable.title}</p>
+                              <p className="mt-1 text-sm text-den-muted">{lesson.printable.student_instructions}</p>
+                              <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-den-muted">
+                                {(lesson.printable.questions_or_tasks || []).map((task: string, index: number) => <li key={index}>{task}</li>)}
+                              </ol>
+                              {Array.isArray(lesson.printable.answer_key) && lesson.printable.answer_key.length > 0 && (
+                                <details className="mt-3">
+                                  <summary className="cursor-pointer text-xs font-bold text-den-gold">Answer key</summary>
+                                  <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-den-muted">
+                                    {lesson.printable.answer_key.map((answer: string, index: number) => <li key={index}>{answer}</li>)}
+                                  </ol>
+                                </details>
+                              )}
+                            </div>
+                          )}
+                        </article>
+                      ))}
+                      {day.enrichment && (
+                        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                          {Object.entries(day.enrichment).map(([label, value]) => (
+                            <div key={label} className="rounded-lg bg-den-paper p-3 text-sm text-den-muted">
+                              <p className="font-semibold capitalize text-den-forest">{label.replaceAll("_", " ")}</p>
+                              {String(value)}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  ))}
+                </div>
+                {week.weekly_project && (
+                  <div className="mt-4 rounded-xl border border-den-border bg-white p-4">
+                    <p className="font-semibold text-den-forest">Weekly project: {week.weekly_project.title}</p>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-den-muted">
+                      {(week.weekly_project.instructions || []).map((item: string, i: number) => <li key={i}>{item}</li>)}
+                    </ul>
+                  </div>
+                )}
+              </details>
+            ))}
+          </div>
         </div>
       )}
 
