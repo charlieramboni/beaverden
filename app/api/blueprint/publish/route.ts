@@ -85,10 +85,29 @@ export async function POST(req: Request) {
       );
     }
 
-    // 6. Prepare the final blueprint update.
+    // 6. Only a complete curriculum may be published to the family.
+    const candidate = blueprint && typeof blueprint === "object" ? blueprint as Record<string, any> : null;
+    const requiredWeeks = candidate?.package === "annual" ? 36 : 18;
+    if (!candidate || !Array.isArray(candidate.weeks) || candidate.weeks.length !== requiredWeeks) {
+      return NextResponse.json(
+        { error: `The curriculum must contain all ${requiredWeeks} weeks before it can be published.` },
+        { status: 400 }
+      );
+    }
+
+    const weekNumbers = candidate.weeks.map((week: any) => week?.week_number).sort((a: number, b: number) => a - b);
+    if (weekNumbers.some((week: number, index: number) => week !== index + 1)) {
+      return NextResponse.json(
+        { error: "The curriculum contains missing or duplicate week numbers." },
+        { status: 400 }
+      );
+    }
+
+    // 7. Prepare the final blueprint update.
     const update: Record<string, unknown> = {
       status: "active",
       updated_at: new Date().toISOString(),
+      published_at: new Date().toISOString(),
     };
 
     // Save Bria's final version to both blueprint columns.
