@@ -408,7 +408,7 @@ export default function AdminChildBlueprintPage() {
             ) : (
               <>
                 <Sparkles size={16} />
-                {blueprint?.weeks?.length ? "Generate Next 3 Weeks" : "Generate Curriculum"}
+                {blueprint?.weeks?.length ? "Generate Next 2 Weeks" : "Generate Curriculum"}
               </>
             )}
           </button>
