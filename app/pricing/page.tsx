@@ -58,7 +58,15 @@ export default async function PricingPage({
       .maybeSingle();
 
     if (membership?.family_id) {
-      paid = Boolean(await getPaidPurchase(supabase, membership.family_id));
+      const { data: annualPurchase } = await supabase
+        .from("purchases")
+        .select("id")
+        .eq("family_id", membership.family_id)
+        .eq("package", "annual")
+        .eq("status", "paid")
+        .limit(1)
+        .maybeSingle();
+      paid = Boolean(annualPurchase);
     }
   }
 
