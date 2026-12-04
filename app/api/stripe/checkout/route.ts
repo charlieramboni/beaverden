@@ -116,9 +116,10 @@ export async function POST(request: Request) {
 
     if (intakeError) throw intakeError;
     const completedChildIds = new Set((submittedIntakes || []).map((row) => row.child_id));
-    if (coveredChildIds.some((id) => !completedChildIds.has(id))) {
+    const missingChildId = coveredChildIds.find((id) => !completedChildIds.has(id));
+    if (missingChildId) {
       return NextResponse.json(
-        { error: "Complete the 20-question questionnaire for each child covered by this package.", code: "intake_required" },
+        { error: "Complete the 20-question questionnaire for each child covered by this package.", code: "intake_required", childId: missingChildId },
         { status: 400 }
       );
     }
