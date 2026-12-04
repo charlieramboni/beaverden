@@ -98,22 +98,27 @@ export async function POST(request: Request) {
       }
     }
 
-    // 4. The 20-question intake must be finished for the selected child or family.
-    const { data: intake } = await supabase
+    // 4. Every child covered by the purchase must have a submitted questionnaire.
+    const coveredChildIds = packageName === "semester"
+      ? [childId!]
+      : (await supabase.from("children").select("id").eq("family_id", membership.family_id)).data?.map((child) => child.id) || [];
+
+    if (coveredChildIds.length === 0) {
+      return NextResponse.json({ error: "Add at least one child before checkout.", code: "child_required" }, { status: 400 });
+    }
+
+    const { data: submittedIntakes, error: intakeError } = await supabase
       .from("intake_responses")
-      .select("status")
+      .select("child_id")
       .eq("user_id", user.id)
       .eq("status", "submitted")
-      .eq("child_id", packageName === "semester" ? childId : null)
-      .limit(1)
-      .maybeSingle();
+      .in("child_id", coveredChildIds);
 
-    if (!intake) {
+    if (intakeError) throw intakeError;
+    const completedChildIds = new Set((submittedIntakes || []).map((row) => row.child_id));
+    if (coveredChildIds.some((id) => !completedChildIds.has(id))) {
       return NextResponse.json(
-        {
-          error: "Please finish the family intake questions first.",
-          code: "intake_required",
-        },
+        { error: "Complete the 20-question questionnaire for each child covered by this package.", code: "intake_required" },
         { status: 400 }
       );
     }
