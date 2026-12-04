@@ -22,14 +22,15 @@ export default async function AdminDashboardPage() {
     redirect("/dashboard");
   }
 
-  const [{ data: submitted }, { data: blueprints }, { data: families }, { data: paidRows }] =
+  const [{ data: submitted }, { data: blueprints }, { data: families }, { data: paidRows }, { data: notifications }] =
     await Promise.all([
       supabase
-        .from("assessments")
+        .from("intake_responses")
         .select(
           "id, child_id, status, created_at, children(first_name, last_name, family_id, families(name))"
         )
         .eq("status", "submitted")
+        .not("child_id", "is", null)
         .order("created_at", { ascending: false }),
       supabase.from("blueprints").select("child_id, status"),
       supabase
@@ -37,6 +38,7 @@ export default async function AdminDashboardPage() {
         .select("id, name, created_at")
         .order("created_at", { ascending: false }),
       supabase.from("purchases").select("family_id").eq("status", "paid"),
+      supabase.from("admin_notifications").select("id, child_id, title, message, created_at, read_at").is("read_at", null).order("created_at", { ascending: false }).limit(10),
     ]);
 
   // A setup is "pending" until its blueprint is published (active).
@@ -89,12 +91,31 @@ export default async function AdminDashboardPage() {
           </div>
         </div>
 
+        <section className="space-y-4 rounded-3xl border border-den-border bg-white p-8 shadow-sm">
+          <div className="flex items-center justify-between border-b border-den-border pb-4">
+            <h2 className="text-lg font-bold text-den-forest">New Intake Notifications ({notifications?.length || 0})</h2>
+          </div>
+          {notifications && notifications.length > 0 ? (
+            <div className="space-y-3">
+              {notifications.map((notice: any) => (
+                <Link key={notice.id} href={notice.child_id ? `/admin/children/${notice.child_id}/blueprint` : "/admin"} className="block rounded-xl border border-den-border bg-den-paper p-4 hover:border-den-forest">
+                  <p className="text-sm font-bold text-den-forest">{notice.title}</p>
+                  <p className="mt-1 text-sm text-den-muted">{notice.message}</p>
+                  <p className="mt-2 text-xs text-den-gold">{new Date(notice.created_at).toLocaleString()} · Review questionnaire →</p>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm italic text-den-muted">No unread intake notifications.</p>
+          )}
+        </section>
+
         <section className="space-y-4 rounded-3xl border border-den-terracotta/30 bg-white p-8 shadow-sm">
           <div className="flex items-center justify-between border-b border-den-border pb-4">
             <div className="flex items-center gap-2">
               <Clock size={20} className="text-den-terracotta" />
               <h2 className="text-lg font-bold text-den-forest">
-                Pending Custom Setups ({pendingCount})
+                Pending Questionnaire Reviews ({pendingCount})
               </h2>
             </div>
             {pendingCount > 0 && (
@@ -148,10 +169,10 @@ export default async function AdminDashboardPage() {
 
                     <div className="flex items-center gap-2">
                       <Link
-                        href={`/admin/children/${item.child_id}/assessment`}
+                        href={`/admin/children/${item.child_id}/blueprint`}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-den-border bg-white px-3 py-2 text-sm font-bold text-den-muted hover:bg-den-paper"
                       >
-                        <FileText size={14} /> View Answers
+                        <FileText size={14} /> Review Intake
                       </Link>
                       <Link
                         href={`/admin/children/${item.child_id}/blueprint`}
@@ -167,7 +188,7 @@ export default async function AdminDashboardPage() {
             </div>
           ) : (
             <p className="p-4 text-center text-sm italic text-den-muted">
-              All submitted assessments have been built and published.
+              All submitted questionnaires have been reviewed and published.
             </p>
           )}
         </section>
