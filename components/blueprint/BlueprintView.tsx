@@ -167,7 +167,7 @@ export default function BlueprintView({
                         <div className="mt-4 grid gap-2 sm:grid-cols-2">
                           {Object.entries(day.enrichment).map(([label, value]) => (
                             <div key={label} className="rounded-lg bg-den-paper p-3 text-sm text-den-muted">
-                              <p className="font-semibold capitalize text-den-forest">{label.replaceAll("_", " ")}</p>
+                              <p className="font-semibold capitalize text-den-forest">{label.replace(/_/g, " ")}</p>
                               {String(value)}
                             </div>
                           ))}
