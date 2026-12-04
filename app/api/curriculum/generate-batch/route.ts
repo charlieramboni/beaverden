@@ -97,12 +97,15 @@ export async function POST(request: Request) {
     if (childError) throw childError;
     if (!child) return NextResponse.json({ error: "Child not found." }, { status: 404 });
 
-    const { data: purchase, error: purchaseError } = await supabase
+    const { data: paidPackages, error: purchaseError } = await supabase
       .from("purchases").select("id, package, child_id, status")
       .eq("family_id", child.family_id).eq("status", "paid")
-      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      .order("created_at", { ascending: false });
     if (purchaseError) throw purchaseError;
-    if (!purchase) return NextResponse.json({ error: "A paid package is required." }, { status: 402 });
+
+    const purchase = (paidPackages || []).find((item) => item.package === "annual")
+      || (paidPackages || []).find((item) => item.package === "semester" && item.child_id === child.id);
+    if (!purchase) return NextResponse.json({ error: "A paid package covering this child is required." }, { status: 402 });
 
     const packageName = purchase.package as BlueprintPackage;
     if (!["semester", "annual"].includes(packageName)) {
