@@ -64,16 +64,17 @@ export async function POST(req: Request) {
     }
 
     // 5. Require a Stripe-confirmed paid purchase.
-    const { data: paidPurchase, error: purchaseError } = await supabase
+    const { data: paidPurchases, error: purchaseError } = await supabase
       .from("purchases")
-      .select("id, package, status")
+      .select("id, package, child_id, status")
       .eq("family_id", child.family_id)
       .eq("status", "paid")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .order("created_at", { ascending: false });
 
     if (purchaseError) throw purchaseError;
+
+    const paidPurchase = (paidPurchases || []).find((item) => item.package === "annual")
+      || (paidPurchases || []).find((item) => item.package === "semester" && item.child_id === child.id);
 
     if (!paidPurchase) {
       return NextResponse.json(
