@@ -36,10 +36,11 @@ const PLANS = {
 export default async function CheckoutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ package?: string }>;
+  searchParams: Promise<{ package?: string; child?: string }>;
 }) {
   const sp = await searchParams;
   const pkg = sp.package === "semester" || sp.package === "annual" ? sp.package : null;
+  const selectedChildId = sp.child || null;
   const suffix = pkg ? `?package=${pkg}` : "";
 
   const supabase = await createClient();
@@ -58,15 +59,44 @@ export default async function CheckoutPage({
 
   if (!membership?.family_id) redirect(`/homeschool/family-setup${suffix}`);
 
-  // A parent can have several intakes (one per child), so ask for a list.
+  const { data: children } = await supabase
+    .from("children")
+    .select("id, first_name, last_name")
+    .eq("family_id", membership.family_id)
+    .order("first_name", { ascending: true });
+
+  if (!children || children.length === 0) redirect("/dashboard/children");
+
+  if (pkg === "semester" && !selectedChildId) {
+    return (
+      <>
+        <Header />
+        <main className="bg-den-paper text-den-dark">
+          <div className="mx-auto max-w-3xl px-6 py-20 sm:py-28">
+            <h1 className="font-display text-2xl text-den-forest sm:text-3xl">Choose the child for this semester.</h1>
+            <p className="mt-5 text-base leading-7 text-den-muted">The $100 Semester Blueprint is a complete 18-week curriculum for one child. Choose which child this package will cover.</p>
+            <div className="mt-8 space-y-3">
+              {children.map((child) => (
+                <Link key={child.id} href={`/homeschool/checkout?package=semester&child=${child.id}`} className="block rounded-2xl border border-den-border bg-white p-5 font-semibold text-den-forest hover:border-den-forest">
+                  {child.first_name} {child.last_name || ""}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </main>
+      </>
+    );
+  }
+
   const { data: submitted } = await supabase
     .from("intake_responses")
     .select("id")
     .eq("user_id", user.id)
     .eq("status", "submitted")
+    .eq("child_id", pkg === "semester" ? selectedChildId : children[0].id)
     .limit(1);
 
-  if (!submitted || submitted.length === 0) redirect(`/homeschool/start-here${suffix}`);
+  if (!submitted || submitted.length === 0) redirect(`/homeschool/start-here?child=${pkg === "semester" ? selectedChildId : children[0].id}`);
 
   if (await getPaidPurchase(supabase, membership.family_id)) redirect("/dashboard");
 
@@ -158,14 +188,14 @@ export default async function CheckoutPage({
               <div className="mt-8">
                 <CheckoutButton
                   pkg={pkg}
+                  childId={pkg === "semester" ? selectedChildId || undefined : undefined}
                   label={`Pay ${plan.price} with Stripe`}
                   variant="light"
                 />
               </div>
 
               <p className="mt-6 text-sm leading-6 text-white/60">
-                After payment you will land on your dashboard, where you can add your children and
-                complete their assessments.
+                After payment you will land on your dashboard. Bria will review the submitted questionnaire and prepare the curriculum for the child or family covered by your package.
               </p>
             </div>
           </aside>
