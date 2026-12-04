@@ -49,3 +49,41 @@ create policy "Staff can update admin notifications"
       where p.id = auth.uid() and p.role in ('admin', 'staff')
     )
   );
+
+-- Notify staff when a child submits the 20-question questionnaire.
+create or replace function public.notify_staff_of_intake_submission()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  target_family_id uuid;
+  child_label text;
+begin
+  if new.status = 'submitted'
+     and new.child_id is not null
+     and (tg_op = 'INSERT' or old.status is distinct from 'submitted') then
+    select c.family_id, c.first_name
+      into target_family_id, child_label
+      from public.children c
+      where c.id = new.child_id;
+
+    insert into public.admin_notifications (
+      family_id, child_id, notification_type, title, message
+    ) values (
+      target_family_id,
+      new.child_id,
+      'intake_submitted',
+      'New homeschool questionnaire submitted',
+      coalesce(child_label, 'A child') || ' has a completed parent questionnaire ready for review.'
+    );
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists intake_submission_staff_notification on public.intake_responses;
+create trigger intake_submission_staff_notification
+after insert or update of status on public.intake_responses
+for each row execute function public.notify_staff_of_intake_submission();
