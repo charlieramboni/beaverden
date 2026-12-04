@@ -45,17 +45,18 @@ export default async function ChildBlueprintViewPage({ params }: PageProps) {
   if (!child) notFound();
 
   // Only a purchase confirmed by the Stripe webhook grants access.
-  const { data: paidPurchase, error: purchaseError } = await supabase
+  const { data: paidPurchases, error: purchaseError } = await supabase
     .from("purchases")
-    .select("id, package")
+    .select("id, package, child_id")
     .eq("family_id", membership.family_id)
     .eq("status", "paid")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .order("created_at", { ascending: false });
 
-  // Fail closed: do not expose blueprint content if payment status
-  // cannot be verified.
+  const paidPurchase = (paidPurchases || []).find((item) => item.package === "annual")
+    || (paidPurchases || []).find((item) => item.package === "semester" && item.child_id === child.id);
+
+  // Fail closed: a semester package must belong to this child; an annual
+  // package covers every child in the family.
   const hasPaidPlan = !purchaseError && !!paidPurchase;
 
   const { data: blueprint } = hasPaidPlan
@@ -70,7 +71,7 @@ export default async function ChildBlueprintViewPage({ params }: PageProps) {
   const updatedAt = blueprint?.updated_at || blueprint?.created_at;
 
   const packageName =
-    paidPurchase?.package === "annual" ? "Annual Plan" : "Semester Plan";
+    paidPurchase?.package === "annual" ? "Annual Family Plan" : "Semester Plan";
 
   return (
     <main className="min-h-screen bg-den-paper px-6 py-10 text-den-dark font-sans">
