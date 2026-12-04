@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Check } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getPaidPurchase } from "@/lib/purchases";
 import Header from "@/components/site/Header";
 import CheckoutButton from "@/components/pricing/CheckoutButton";
 
@@ -100,7 +99,20 @@ export default async function CheckoutPage({
   const missingChildId = requiredChildIds.find((id) => !submittedIds.has(id));
   if (missingChildId) redirect(`/homeschool/start-here?child=${missingChildId}`);
 
-  if (await getPaidPurchase(supabase, membership.family_id)) redirect("/dashboard");
+  const { data: paidPackages } = await supabase
+    .from("purchases")
+    .select("package, child_id")
+    .eq("family_id", membership.family_id)
+    .eq("status", "paid");
+
+  const alreadyCovered = pkg === "annual"
+    ? (paidPackages || []).some((item) => item.package === "annual")
+    : (paidPackages || []).some((item) =>
+        item.package === "annual" ||
+        (item.package === "semester" && item.child_id === selectedChildId)
+      );
+
+  if (alreadyCovered) redirect("/dashboard");
 
   // No package chosen yet: let them pick one.
   if (!pkg) {
