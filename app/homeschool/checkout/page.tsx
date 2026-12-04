@@ -87,17 +87,19 @@ export default async function CheckoutPage({
     );
   }
 
-  const requiredChildIds = pkg === "semester" ? [selectedChildId!] : children.map((child) => child.id);
-  const { data: submitted } = await supabase
-    .from("intake_responses")
-    .select("child_id")
-    .eq("user_id", user.id)
-    .eq("status", "submitted")
-    .in("child_id", requiredChildIds);
+  if (pkg) {
+    const requiredChildIds = pkg === "semester" ? [selectedChildId!] : children.map((child) => child.id);
+    const { data: submitted } = await supabase
+      .from("intake_responses")
+      .select("child_id")
+      .eq("user_id", user.id)
+      .eq("status", "submitted")
+      .in("child_id", requiredChildIds);
 
-  const submittedIds = new Set((submitted || []).map((row) => row.child_id));
-  const missingChildId = requiredChildIds.find((id) => !submittedIds.has(id));
-  if (missingChildId) redirect(`/homeschool/start-here?child=${missingChildId}`);
+    const submittedIds = new Set((submitted || []).map((row) => row.child_id));
+    const missingChildId = requiredChildIds.find((id) => !submittedIds.has(id));
+    if (missingChildId) redirect(`/homeschool/start-here?child=${missingChildId}`);
+  }
 
   const { data: paidPackages } = await supabase
     .from("purchases")
