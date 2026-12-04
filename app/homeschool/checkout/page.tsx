@@ -10,25 +10,25 @@ const PLANS = {
   semester: {
     name: "Semester package",
     price: "$100",
-    term: "For a 6-month blueprint",
+    term: "For a complete 18-week semester",
     features: [
       "Bria's 1-on-1 review of your intake",
-      "Custom 6-month blueprint and subject pacing built by Bria",
-      "Full access to the 130+ K-12 printable PDF library",
-      "Mid-semester rhythm check-in",
+      "Complete 18-week personalized curriculum for one child",
+      "Relevant curated printables, assignments, and answer keys",
+      "One mid-semester progress review and recommended adjustments",
       "Parent dashboard to track your schedule and plans",
     ],
   },
   annual: {
     name: "Annual package",
     price: "$300",
-    term: "For a full year, your whole family",
+    term: "36 weeks for your whole family",
     features: [
-      "A 12-month build for your entire family",
+      "Individual 36-week curricula for every child",
       "Bria's comprehensive intake review and personalized child profiles",
-      "Quarterly blueprint updates as your children grow",
+      "Four quarterly learning packs, updates, and included revisions",
       "Unlimited access to all 130+ K-12 printables and parent checklists",
-      "Direct, priority messaging and guidance from Bria",
+      "Direct priority support from Bria by email or phone",
     ],
   },
 } as const;
