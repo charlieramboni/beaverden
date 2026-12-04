@@ -62,7 +62,7 @@ ${input.existingBlueprint ? JSON.stringify({
 NON-NEGOTIABLE DESIGN RULES:
 1. Return valid JSON only, with a top-level "weeks" array containing exactly ${input.weekEnd - input.weekStart + 1} weeks. Do not include markdown fences.
 2. Every requested week must have five school days, Monday through Friday.
-3. Each day must contain practical, step-by-step teaching instructions for core learning. For each core lesson include an objective, realistic duration, materials, parent preparation, a plain-language teaching script, numbered teaching steps, guided practice, independent work, assessment, support and extension options.
+3. Each day should normally contain 2–4 meaningful core lessons, with a realistic balance of math, language arts, science, history/social studies, or another stated priority. Each core lesson must contain step-by-step teaching instructions: objective, realistic duration, materials, parent preparation, a plain-language teaching script, numbered teaching steps, guided practice, independent work, assessment, support and extension options.
 4. Make assignments specific enough that a parent can hand them to the child. Include original printable task content and answer keys where appropriate; do not merely say "complete a worksheet".
 5. Integrate math, reading, writing, science, history/social studies, arts, physical education, movement, nature/outdoor learning, life skills, practical problem-solving, critical thinking, creativity, and social/community learning across the week. Do not force every domain into every day.
 6. Connect learning to the child's stated interests, age/grade, goals, preferences, challenges, available time, budget, and family schedule. Do not invent diagnoses, abilities, or personal facts.
