@@ -8,11 +8,13 @@ export default function CheckoutButton({
   label,
   variant = "solid",
   disabled = false,
+  childId,
 }: {
   pkg: "semester" | "annual";
   label: string;
   variant?: "solid" | "light";
   disabled?: boolean;
+  childId?: string;
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -25,7 +27,7 @@ export default function CheckoutButton({
       const res = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ package: pkg }),
+        body: JSON.stringify({ package: pkg, childId }),
       });
       const data = await res.json().catch(() => ({}));
 
@@ -44,8 +46,16 @@ export default function CheckoutButton({
         window.location.href = "/signup";
         return;
       }
+      if (data.code === "child_required") {
+        window.location.href = pkg === "semester"
+          ? "/homeschool/checkout?package=semester"
+          : "/dashboard/children";
+        return;
+      }
       if (data.code === "intake_required") {
-        window.location.href = "/homeschool/start-here";
+        window.location.href = data.childId
+          ? `/homeschool/start-here?child=${data.childId}`
+          : "/homeschool/start-here";
         return;
       }
       if (data.code === "family_required") {

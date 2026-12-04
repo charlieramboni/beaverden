@@ -27,6 +27,8 @@ async function createFamily(formData: FormData) {
   }
 
   const familyName = String(formData.get("family_name") || "").trim();
+  const postalCode = String(formData.get("postal_code") || "").trim();
+  const travelRadius = Number(formData.get("travel_radius_miles") || 25);
 
   if (!familyName) {
     redirect(`/homeschool/family-setup${packageQuery}${packageName ? "&" : "?"}error=name_required`);
@@ -68,6 +70,8 @@ async function createFamily(formData: FormData) {
     .insert({
       name: familyName,
       created_by: user.id,
+      postal_code: postalCode || null,
+      travel_radius_miles: Number.isInteger(travelRadius) && travelRadius >= 1 && travelRadius <= 250 ? travelRadius : 25,
     })
     .select("id")
     .single();
@@ -256,6 +260,41 @@ export default async function FamilySetupPage({
                   <p className="mt-2 text-xs leading-5 text-[#8a8278]">
                     You can change this later.
                   </p>
+                </div>
+
+                <div className="mt-6">
+                  <label htmlFor="postal_code" className="mb-2 block text-sm font-medium">
+                    ZIP code / postal code
+                  </label>
+                  <input
+                    id="postal_code"
+                    name="postal_code"
+                    type="text"
+                    maxLength={12}
+                    placeholder="e.g. 02720"
+                    className="w-full rounded-xl border border-[#d8d0c4] bg-[#fcfaf7] px-4 py-3.5 text-sm outline-none transition focus:border-[#8a6a45] focus:ring-2 focus:ring-[#8a6a45]/10"
+                  />
+                  <p className="mt-2 text-xs leading-5 text-[#8a8278]">
+                    Used to suggest nearby libraries, parks, museums, nature areas, and other learning opportunities. A street address is not needed.
+                  </p>
+                </div>
+
+                <div className="mt-5">
+                  <label htmlFor="travel_radius_miles" className="mb-2 block text-sm font-medium">
+                    How far are you comfortable traveling?
+                  </label>
+                  <select
+                    id="travel_radius_miles"
+                    name="travel_radius_miles"
+                    defaultValue="25"
+                    className="w-full rounded-xl border border-[#d8d0c4] bg-[#fcfaf7] px-4 py-3.5 text-sm outline-none transition focus:border-[#8a6a45] focus:ring-2 focus:ring-[#8a6a45]/10"
+                  >
+                    <option value="5">Within 5 miles</option>
+                    <option value="10">Within 10 miles</option>
+                    <option value="25">Within 25 miles</option>
+                    <option value="50">Within 50 miles</option>
+                    <option value="100">Within 100 miles</option>
+                  </select>
                 </div>
 
                 <button

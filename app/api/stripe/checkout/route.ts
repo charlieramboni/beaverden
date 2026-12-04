@@ -22,6 +22,7 @@ export async function POST(request: Request) {
     // 2. Only the two approved packages.
     const body = await request.json();
     const packageName = body.package;
+    const childId = typeof body.childId === "string" ? body.childId : null;
 
     if (packageName !== "semester" && packageName !== "annual") {
       return NextResponse.json(
@@ -76,21 +77,49 @@ export async function POST(request: Request) {
       );
     }
 
-    // 4. The 20-question intake must be finished for at least one child.
-    const { data: intake } = await supabase
+    // Semester packages belong to one child; annual packages cover the family.
+    if (packageName === "semester" && !childId) {
+      return NextResponse.json(
+        { error: "Choose which child this semester package is for.", code: "child_required" },
+        { status: 400 }
+      );
+    }
+
+    if (childId) {
+      const { data: selectedChild, error: childError } = await supabase
+        .from("children")
+        .select("id")
+        .eq("id", childId)
+        .eq("family_id", membership.family_id)
+        .maybeSingle();
+      if (childError) throw childError;
+      if (!selectedChild) {
+        return NextResponse.json({ error: "The selected child does not belong to this family." }, { status: 403 });
+      }
+    }
+
+    // 4. Every child covered by the purchase must have a submitted questionnaire.
+    const coveredChildIds = packageName === "semester"
+      ? [childId!]
+      : (await supabase.from("children").select("id").eq("family_id", membership.family_id)).data?.map((child) => child.id) || [];
+
+    if (coveredChildIds.length === 0) {
+      return NextResponse.json({ error: "Add at least one child before checkout.", code: "child_required" }, { status: 400 });
+    }
+
+    const { data: submittedIntakes, error: intakeError } = await supabase
       .from("intake_responses")
-      .select("status")
+      .select("child_id")
       .eq("user_id", user.id)
       .eq("status", "submitted")
-      .limit(1)
-      .maybeSingle();
+      .in("child_id", coveredChildIds);
 
-    if (!intake) {
+    if (intakeError) throw intakeError;
+    const completedChildIds = new Set((submittedIntakes || []).map((row) => row.child_id));
+    const missingChildId = coveredChildIds.find((id) => !completedChildIds.has(id));
+    if (missingChildId) {
       return NextResponse.json(
-        {
-          error: "Please finish the family intake questions first.",
-          code: "intake_required",
-        },
+        { error: "Complete the 20-question questionnaire for each child covered by this package.", code: "intake_required", childId: missingChildId },
         { status: 400 }
       );
     }
@@ -103,18 +132,25 @@ export async function POST(request: Request) {
     );
 
     // Do not sell the same family a second package by accident.
-    const { data: alreadyPaid } = await admin
+    const { data: paidPackages, error: paidPackagesError } = await admin
       .from("purchases")
-      .select("id")
+      .select("id, package, child_id")
       .eq("family_id", membership.family_id)
-      .eq("status", "paid")
-      .limit(1)
-      .maybeSingle();
+      .eq("status", "paid");
 
-    if (alreadyPaid) {
+    if (paidPackagesError) throw paidPackagesError;
+
+    const alreadyCovered = packageName === "annual"
+      ? (paidPackages || []).some((item) => item.package === "annual")
+      : (paidPackages || []).some((item) =>
+          item.package === "annual" ||
+          (item.package === "semester" && item.child_id === childId)
+        );
+
+    if (alreadyCovered) {
       return NextResponse.json(
         {
-          error: "Your family already has an active package.",
+          error: "This child or family is already covered by an active package.",
           code: "already_paid",
         },
         { status: 400 }
@@ -134,12 +170,14 @@ export async function POST(request: Request) {
         user_id: user.id,
         family_id: membership.family_id,
         package: packageName,
+        child_id: packageName === "semester" ? childId! : "",
       },
       payment_intent_data: {
         metadata: {
           user_id: user.id,
           family_id: membership.family_id,
           package: packageName,
+          child_id: packageName === "semester" ? childId! : "",
         },
       },
       success_url: `${siteUrl}/dashboard?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
@@ -158,6 +196,7 @@ export async function POST(request: Request) {
       user_id: user.id,
       family_id: membership.family_id,
       package: packageName,
+      child_id: packageName === "semester" ? childId : null,
       stripe_checkout_session_id: session.id,
       status: "pending",
     });

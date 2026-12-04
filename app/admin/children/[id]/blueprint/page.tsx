@@ -249,12 +249,7 @@ export default function AdminChildBlueprintPage() {
   }
 
   async function handleGenerate() {
-    if (!assessment) {
-      setError("A submitted child assessment is required before preparing a blueprint.");
-      return;
-    }
-
-    if (intake.length === 0) {
+    if (intake.length < 20) {
       setError("A submitted intake questionnaire is required before preparing a blueprint.");
       return;
     }
@@ -273,10 +268,14 @@ export default function AdminChildBlueprintPage() {
     setNotice(null);
 
     try {
-      const res = await fetch("/api/blueprint/generate", {
+      const nextWeek = Array.isArray(blueprint?.weeks) && blueprint.weeks.length
+        ? Math.max(...blueprint.weeks.map((week: any) => Number(week.week_number) || 0)) + 1
+        : 1;
+
+      const res = await fetch("/api/curriculum/generate-batch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ childId, briaNotes }),
+        body: JSON.stringify({ childId, briaNotes, weekStart: nextWeek }),
       });
 
       const result = await res.json();
@@ -288,7 +287,7 @@ export default function AdminChildBlueprintPage() {
       setBlueprint(result.blueprint);
       setStatus("draft");
       setNotice(
-        "Your draft has been prepared and saved. Review and edit every section before publishing."
+        `Weeks ${result.generatedWeeks.join(", ")} have been generated and saved as a private draft. ${result.completedWeeks.length} of ${result.totalWeeks} weeks are complete.`
       );
     } catch (err: any) {
       console.error("Blueprint generation error:", err);
@@ -398,18 +397,18 @@ export default function AdminChildBlueprintPage() {
 
           <button
             onClick={handleGenerate}
-            disabled={generating || publishing}
+            disabled={generating || publishing || (Array.isArray(blueprint?.weeks) && blueprint.weeks.length >= (blueprint?.duration_weeks || 18))}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-den-forest px-6 py-3.5 text-sm font-bold text-white transition hover:bg-den-dark disabled:opacity-50"
           >
             {generating ? (
               <>
                 <Loader2 size={16} className="animate-spin" />
-                Preparing draft...
+                Generating lesson batch...
               </>
             ) : (
               <>
                 <Sparkles size={16} />
-                {blueprint ? "Prepare New Draft" : "Prepare Blueprint Draft"}
+                {blueprint?.weeks?.length ? "Generate Next 2 Weeks" : "Generate Curriculum"}
               </>
             )}
           </button>
@@ -427,6 +426,28 @@ export default function AdminChildBlueprintPage() {
             <CheckCircle2 size={18} />
             <span>{notice}</span>
           </div>
+        )}
+
+        {blueprint?.weeks && (
+          <section className="rounded-2xl border border-den-border bg-white p-6 shadow-sm">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-sm font-bold uppercase tracking-wider text-den-gold">Curriculum Generation Progress</h2>
+                <p className="mt-2 text-sm text-den-muted">
+                  {blueprint.weeks.length} of {blueprint.duration_weeks || 18} weeks generated.
+                  {blueprint.weeks.length < (blueprint.duration_weeks || 18)
+                    ? " Generate the next batch when ready."
+                    : " Full program generated. Review all lessons before publishing."}
+                </p>
+              </div>
+              <span className="text-lg font-bold text-den-forest">
+                {Math.round((blueprint.weeks.length / (blueprint.duration_weeks || 18)) * 100)}%
+              </span>
+            </div>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-den-paper">
+              <div className="h-full rounded-full bg-den-forest" style={{ width: `${Math.min(100, (blueprint.weeks.length / (blueprint.duration_weeks || 18)) * 100)}%` }} />
+            </div>
+          </section>
         )}
 
         {/* Parent Assessment Section */}

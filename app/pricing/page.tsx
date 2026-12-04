@@ -1,27 +1,15 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getPaidPurchase } from "@/lib/purchases";
 import Header from "@/components/site/Header";
 import CheckoutButton from "@/components/pricing/CheckoutButton";
 
 const STEPS = [
-  {
-    title: "Family intake",
-    text: "You answer the 20 questions about your child, your family, and your goals.",
-  },
-  {
-    title: "Choose a package",
-    text: "Pick the semester or annual package and pay securely with Stripe.",
-  },
-  {
-    title: "Child assessment",
-    text: "You add your children and complete a short assessment for each.",
-  },
-  {
-    title: "Bria builds it",
-    text: "Bria reviews everything and publishes your blueprint to your dashboard.",
-  },
+  { title: "Create your account and family", text: "Set up your parent account, create your homeschool family, and add the children who will be part of your plan." },
+  { title: "Complete each child's questionnaire", text: "Answer the 20 questions for every child so Bria can understand their interests, learning preferences, goals, and your family's real-life schedule." },
+  { title: "Choose your package", text: "Select a complete 18-week plan for one child or a coordinated 36-week annual plan for your whole family." },
+  { title: "Bria reviews and personalizes", text: "Bria reviews the parent answers, adds her professional guidance, and prepares the curriculum for AI-assisted generation." },
+  { title: "Review, approve, and begin", text: "Bria checks and publishes the finished curriculum. Your lessons, activities, and materials then appear in your parent dashboard." },
 ];
 
 export default async function PricingPage({
@@ -58,7 +46,15 @@ export default async function PricingPage({
       .maybeSingle();
 
     if (membership?.family_id) {
-      paid = Boolean(await getPaidPurchase(supabase, membership.family_id));
+      const { data: annualPurchase } = await supabase
+        .from("purchases")
+        .select("id")
+        .eq("family_id", membership.family_id)
+        .eq("package", "annual")
+        .eq("status", "paid")
+        .limit(1)
+        .maybeSingle();
+      paid = Boolean(annualPurchase);
     }
   }
 
@@ -81,8 +77,7 @@ export default async function PricingPage({
               Choose the package that fits your family.
             </h1>
             <p className="mt-7 max-w-[56ch] text-lg leading-8 text-den-muted">
-              Tell us about your child with the 20-question intake, pick a package, and Bria builds
-              a custom blueprint around your life. You only pay after you have finished the intake.
+              Create your family, add your children, and complete a questionnaire for each. Then choose the curriculum package that fits your homeschool.
             </p>
           </div>
         </section>
@@ -147,7 +142,7 @@ export default async function PricingPage({
             <div className="flex flex-col bg-white p-8 sm:p-12">
               <p className="text-sm font-semibold text-den-gold">Semester package</p>
               <p className="mt-5 font-display text-5xl text-den-forest">$100</p>
-              <p className="mt-2 text-sm text-den-muted">For a 6-month blueprint</p>
+              <p className="mt-2 text-sm text-den-muted">For a complete 18-week semester</p>
 
               <p className="mt-8 max-w-[44ch] text-base leading-7 text-den-muted">
                 A custom-built 6-month homeschool setup, tailored by Bria for one semester. A good
@@ -156,12 +151,13 @@ export default async function PricingPage({
 
               <ul className="mt-9 space-y-4 text-base text-den-dark">
                 {[
-                  "Bria's 1-on-1 review of your 20-question intake",
-                  "Custom 6-month blueprint and subject pacing built by Bria",
-                  "Full access to the 130+ K-12 printable PDF library",
-                  "Personalized learning style and strength recommendations",
-                  "Mid-semester rhythm check-in",
-                  "Parent dashboard to track your schedule and plans",
+                  "Bria's review of your child's 20-question questionnaire",
+                  "Complete 18-week personalized curriculum for one child",
+                  "Daily lesson plans with parent teaching instructions and assignments",
+                  "Practice activities, original printable tasks, and answer keys where appropriate",
+                  "Relevant curated printables from the Beaver Den library",
+                  "Editable weekly rhythm and progress tracking",
+                  "One mid-semester progress review and recommended adjustments",
                 ].map((line) => (
                   <li key={line} className="flex items-start gap-3">
                     <Check size={18} className="mt-1 shrink-0 text-den-gold" />
@@ -199,13 +195,13 @@ export default async function PricingPage({
 
               <ul className="mt-9 space-y-4 text-base text-white/90">
                 {[
-                  "A 12-month build for your entire family",
-                  "Bria's comprehensive intake review and personalized child profiles",
-                  "Quarterly blueprint updates as your children grow",
-                  "Unlimited access to all 130+ K-12 printables and parent checklists",
-                  "Direct, priority messaging and guidance from Bria",
-                  "Complete parent dashboard: schedule, plans, and assessments",
-                  "Bria's weekly Den Journal pro-tips and resources",
+                  "Individual 36-week curriculum roadmaps for every child",
+                  "Coordinated family schedule and personalized teaching guides",
+                  "Four quarterly prepared learning packs with practice and assessments",
+                  "Quarterly updates, included revisions, and progress tracking for each child",
+                  "Full access to the 130+ K-12 printable library",
+                  "Direct priority support from Bria by email or phone",
+                  "Complete parent dashboard for plans, lessons, and progress",
                 ].map((line) => (
                   <li key={line} className="flex items-start gap-3">
                     <Check size={18} className="mt-1 shrink-0 text-[#d9c7a9]" />
