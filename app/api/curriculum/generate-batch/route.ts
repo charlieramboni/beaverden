@@ -170,6 +170,7 @@ export async function POST(request: Request) {
         learning_preferences: [],
       },
       family_summary: typeof generated.family_summary === "string" ? generated.family_summary : existing?.family_summary || "",
+      summary: typeof generated.family_summary === "string" ? generated.family_summary : (existing as any)?.summary || "",
       educational_priorities: Array.isArray(generated.educational_priorities) ? generated.educational_priorities : existing?.educational_priorities || [],
       teaching_approach: Array.isArray(generated.teaching_approach) ? generated.teaching_approach : existing?.teaching_approach || [],
       curriculum_recommendations: Array.isArray(generated.curriculum_recommendations) ? generated.curriculum_recommendations : existing?.curriculum_recommendations || [],
