@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { buildCurriculumBatchPrompt, getPackageDuration, WEEKS_PER_BATCH } from "@/lib/curriculum/prompts";
 import type { BlueprintPackage, CurriculumBlueprint, CurriculumWeek } from "@/lib/curriculum/types";
 
+export const maxDuration = 300;
+
 type IntakeAnswer = {
   id: number;
   category: string;
@@ -29,8 +31,21 @@ function validateWeeks(value: unknown, expectedStart: number, expectedCount: num
       throw new Error(`Week ${expectedWeek} is incomplete. Please regenerate this batch.`);
     }
     for (const day of days) {
-      if (!week.days.some((item: any) => item.day === day && Array.isArray(item.lessons) && item.lessons.length > 0)) {
-        throw new Error(`Week ${expectedWeek} is missing complete ${day} lesson content.`);
+      const dayData = week.days.find((item: any) => item.day === day);
+      if (!dayData || !Array.isArray(dayData.lessons) || dayData.lessons.length < 2) {
+        throw new Error(`Week ${expectedWeek} needs at least two complete lessons for ${day}.`);
+      }
+      for (const lesson of dayData.lessons) {
+        if (
+          typeof lesson.title !== "string" ||
+          typeof lesson.objective !== "string" ||
+          typeof lesson.teaching_script !== "string" ||
+          !Array.isArray(lesson.teaching_steps) ||
+          !Array.isArray(lesson.independent_assignment) ||
+          !Array.isArray(lesson.assessment)
+        ) {
+          throw new Error(`Week ${expectedWeek} contains an incomplete ${day} lesson.`);
+        }
       }
     }
     return week as CurriculumWeek;
