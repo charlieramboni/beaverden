@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getPaidPurchase } from "@/lib/purchases";
 import Header from "@/components/site/Header";
 import CheckoutButton from "@/components/pricing/CheckoutButton";
 
