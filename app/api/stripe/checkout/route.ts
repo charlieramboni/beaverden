@@ -126,18 +126,25 @@ export async function POST(request: Request) {
     );
 
     // Do not sell the same family a second package by accident.
-    const { data: alreadyPaid } = await admin
+    const { data: paidPackages, error: paidPackagesError } = await admin
       .from("purchases")
-      .select("id")
+      .select("id, package, child_id")
       .eq("family_id", membership.family_id)
-      .eq("status", "paid")
-      .limit(1)
-      .maybeSingle();
+      .eq("status", "paid");
 
-    if (alreadyPaid) {
+    if (paidPackagesError) throw paidPackagesError;
+
+    const alreadyCovered = packageName === "annual"
+      ? (paidPackages || []).some((item) => item.package === "annual")
+      : (paidPackages || []).some((item) =>
+          item.package === "annual" ||
+          (item.package === "semester" && item.child_id === childId)
+        );
+
+    if (alreadyCovered) {
       return NextResponse.json(
         {
-          error: "Your family already has an active package.",
+          error: "This child or family is already covered by an active package.",
           code: "already_paid",
         },
         { status: 400 }
