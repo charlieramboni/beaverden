@@ -47,11 +47,15 @@ export default function CheckoutButton({
         return;
       }
       if (data.code === "child_required") {
-        window.location.href = "/homeschool/checkout?package=semester";
+        window.location.href = pkg === "semester"
+          ? "/homeschool/checkout?package=semester"
+          : "/dashboard/children";
         return;
       }
       if (data.code === "intake_required") {
-        window.location.href = "/homeschool/start-here";
+        window.location.href = data.childId
+          ? `/homeschool/start-here?child=${data.childId}`
+          : "/homeschool/start-here";
         return;
       }
       if (data.code === "family_required") {
