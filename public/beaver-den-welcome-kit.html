@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Beaver Den Welcome Kit</title>
+<style>
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #16181d;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+    color: var(--text, #11181f);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app-frame {
+    position: relative;
+    flex: none;
+    transform: scale(var(--app-scale, 1));
+    transform-origin: center;
+  }
+  .app-frame[data-surface='web'] {
+    width: 1440px;
+    height: 900px;
+    padding-top: 2.6rem;
+    border-radius: 0.75rem;
+    background: #2a2d34;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45);
+  }
+  .app-frame[data-surface='web']::before {
+    content: '';
+    position: absolute;
+    top: 0.85rem;
+    left: 1rem;
+    width: 2.6rem;
+    height: 0.55rem;
+    border-radius: 999px;
+    background: radial-gradient(circle at 0.28rem 50%, #ff5f57 0 0.26rem, transparent 0.26rem), radial-gradient(circle at 1.3rem 50%, #febc2e 0 0.26rem, transparent 0.26rem), radial-gradient(circle at 2.32rem 50%, #28c840 0 0.26rem, transparent 0.26rem);
+  }
+  .app-frame[data-surface='web']::after {
+    content: attr(data-url);
+    position: absolute;
+    top: 0.62rem;
+    left: 50%;
+    transform: translateX(-50%);
+    min-width: 18rem;
+    padding: 0.2rem 0.9rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.09);
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 0.72rem;
+    text-align: center;
+  }
+  .app-frame[data-surface='mobile'] {
+    width: 390px;
+    height: 844px;
+    padding: 0.75rem;
+    border-radius: 3.2rem;
+    background: #1b1d22;
+    box-shadow: 0 0 0 2px #33363d, 0 30px 90px rgba(0, 0, 0, 0.5);
+  }
+  .app-viewport {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg, #fff);
+  }
+  .app-frame[data-surface='web'] .app-viewport {
+    border-radius: 0 0 0.75rem 0.75rem;
+  }
+  .app-frame[data-surface='mobile'] .app-viewport {
+    border-radius: 2.5rem;
+  }
+  .app-frame[data-surface='mobile'] .app-viewport::before {
+    content: '';
+    position: absolute;
+    top: 0.6rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 6.2rem;
+    height: 1.6rem;
+    border-radius: 999px;
+    background: #1b1d22;
+    z-index: 40;
+  }
+  .app-screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    background: var(--bg, #fff);
+  }
+  .app-screen.active {
+    display: flex;
+    animation: app-in 0.28s ease both;
+  }
+  @keyframes app-in {
+    from { opacity: 0; transform: translateX(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  .app-frame[data-surface='mobile'] .app-screen {
+    padding-top: 2.6rem;
+  }
+  .app-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .app-scroll::-webkit-scrollbar { width: 0.4rem; }
+  .app-scroll::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(128,128,128,0.35); }
+  .app-row { display: flex; align-items: center; gap: 0.75rem; }
+  .app-col { display: flex; flex-direction: column; gap: 0.75rem; }
+  .app-grow { flex: 1; min-width: 0; }
+  .app-body { display: flex; flex: 1; min-height: 0; }
+  .app-pad { padding: 1.5rem; }
+  .app-frame[data-surface='mobile'] .app-pad { padding: 1.1rem; }
+  .app-between { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .app-center { display: flex; flex: 1; min-height: 0; flex-direction: column; align-items: center; justify-content: center; gap: 0.85rem; padding: 1.5rem; text-align: center; }
+  .app-grid { display: grid; gap: 1rem; }
+  .app-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .app-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  [data-goto],[data-open-modal],[data-close-modal],[data-toast],[data-tab] { cursor: pointer; }
+  [hidden] { display: none !important; }
+  .app-modal { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 1.5rem; background: rgba(9,11,15,0.55); z-index: 50; }
+  .app-modal.open { display: flex; animation: app-fade 0.2s ease both; }
+  @keyframes app-fade { from { opacity: 0; } to { opacity: 1; } }
+  .app-toast { position: absolute; bottom: 1.5rem; left: 50%; transform: translate(-50%, 1rem); padding: 0.7rem 1.1rem; border-radius: 0.6rem; background: #16181d; color: #fff; font-size: 0.85rem; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; z-index: 60; }
+  .app-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  :root {
+    --bg: #fbf9f6;
+    --surface: #ffffff;
+    --surface-sunken: #f2ede6;
+    --text: #14100c;
+    --text-muted: #6f675e;
+    --accent: #e8442a;
+    --accent-soft: #fdece8;
+    --line: #e4ded4;
+    --good: #17803d;
+    --good-soft: #e6f5ea;
+    --warn: #92400e;
+    --warn-soft: #fbf0dc;
+    --bad: #b42318;
+    --bad-soft: #fceceb;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-display: 'Helvetica Neue', Arial, sans-serif;
+    --radius: 0.75rem;
+    --shadow: 0 12px 32px rgba(20,16,12,0.08);
+  }
+  body { background: var(--bg); color: var(--text); font-size: 1rem; }
+  .ui-brand { display: flex; align-items: center; gap: 0.5rem; font-family: var(--font-display); font-size: 1.05rem; font-weight: 750; letter-spacing: -0.03em; }
+  .ui-brand::before { content: ''; width: 1.5rem; height: 1.5rem; border-radius: 999px; background: var(--accent); }
+  .ui-nav { display: flex; align-items: center; gap: 1.5rem; flex: none; padding: 0 2.5rem; height: 4.5rem; background: transparent; }
+  .ui-side { display: flex; flex-direction: column; gap: 0.1rem; flex: none; width: 16rem; padding: 2rem 1.25rem; border-right: 1px solid var(--line); background: transparent; overflow-y: auto; }
+  .ui-side-item { padding: 0.4rem 0.6rem; border-left: 2px solid transparent; color: var(--text-muted); font-size: 0.9375rem; }
+  .ui-side-item:hover { color: var(--text); }
+  .ui-side-item.active { border-left-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .ui-h1 { margin: 0; max-width: 26ch; font-family: var(--font-display); font-size: 3.25rem; font-weight: 780; line-height: 1.02; letter-spacing: -0.045em; }
+  .ui-h1 em { color: var(--accent); font-style: normal; }
+  .ui-h2 { margin: 0; max-width: 30ch; font-family: var(--font-display); font-size: 2rem; font-weight: 750; line-height: 1.1; letter-spacing: -0.035em; }
+  .ui-h3 { margin: 0; font-size: 1.125rem; font-weight: 650; letter-spacing: -0.015em; }
+  .ui-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+  .ui-muted { max-width: 60ch; color: var(--text-muted); line-height: 1.6; }
+  .ui-card, .ui-panel { border-radius: var(--radius); background: var(--surface); }
+  .ui-card { padding: 1.75rem; border: 1px solid var(--line); }
+  .ui-panel { overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .ui-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 1.25rem 1.75rem; border-bottom: 1px solid var(--line); }
+  .ui-btn, .ui-btn-primary, .ui-btn-ghost, .ui-btn-danger { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.7rem 1.25rem; border: 1px solid var(--text); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 0.9375rem; font-weight: 620; white-space: nowrap; }
+  .ui-btn-primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .ui-btn-ghost { border-color: transparent; padding: 0.7rem 0.5rem; color: var(--text-muted); }
+  .ui-btn-danger { border-color: var(--bad); color: var(--bad); }
+  .ui-field { display: flex; flex-direction: column; gap: 0.35rem; }
+  .ui-input { width: 100%; padding: 0.7rem 1rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; }
+  .ui-input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .ui-table { width: 100%; border-collapse: collapse; text-align: left; }
+  .ui-table th { padding: 1rem 1.75rem; border-bottom: 1px solid var(--line); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+  .ui-table td { padding: 1rem 1.75rem; border-bottom: 1px solid var(--line); }
+  .ui-badge, .ui-badge-good, .ui-badge-warn, .ui-badge-bad { display: inline-flex; align-items: center; padding: 0.2rem 0.7rem; border-radius: 999px; background: var(--surface-sunken); color: var(--text-muted); font-size: 0.8125rem; font-weight: 620; }
+  .ui-badge-good { background: var(--good-soft); color: var(--good); }
+  .ui-badge-warn { background: var(--warn-soft); color: var(--warn); }
+  .ui-badge-bad { background: var(--bad-soft); color: var(--bad); }
+  .ui-list { display: flex; flex-direction: column; }
+  .ui-list-item { display: flex; align-items: center; gap: 0.85rem; padding: 1rem 1.75rem; border-bottom: 1px solid var(--line); }
+  .ui-list-item:last-child { border-bottom: 0; }
+  .ui-avatar { display: flex; align-items: center; justify-content: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.8125rem; font-weight: 700; }
+  .ui-tabs { display: inline-flex; gap: 0.25rem; padding: 0.25rem; border-radius: 999px; background: var(--surface-sunken); }
+  .ui-tab { padding: 0.45rem 1.1rem; border-radius: 999px; color: var(--text-muted); font-size: 0.9375rem; font-weight: 620; }
+  .ui-tab.active { background: var(--surface); color: var(--text); }
+  .ui-kpi { display: flex; flex-direction: column; gap: 0.3rem; }
+  .ui-kpi-value { font-family: var(--font-display); font-size: 2.75rem; font-weight: 780; line-height: 1; letter-spacing: -0.04em; color: var(--accent); }
+  .ui-kpi-label { font-size: 0.8125rem; color: var(--text-muted); }
+  .ui-divider { height: 1px; background: var(--line); }
+  .ui-bar { display: flex; flex: none; border-top: 1px solid var(--line); background: var(--surface); }
+  .ui-bar-item { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.7rem 0 1.5rem; color: var(--text-muted); font-size: 0.75rem; font-weight: 620; }
+  .ui-bar-item.active { color: var(--accent); }
+  .ui-empty { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 4rem 2rem; text-align: center; color: var(--text-muted); }
+  .ui-modal-card { width: 28rem; max-width: 100%; padding: 1.75rem; border-radius: var(--radius); background: var(--surface); box-shadow: 0 24px 60px rgba(20,16,12,0.22); }
+</style>
+</head>
+<body>
+  <div class="app-frame" data-surface="web" data-url="beaverden.com/welcome-kit">
+    <div class="app-viewport">
+      <!-- SCREEN 1: welcome -->
+<div class="app-screen" id="welcome">
+  <nav class="ui-nav app-between">
+    <span class="ui-brand">🦫 The Beaver Den</span>
+    <div class="app-row">
+      <span class="ui-muted" style="font-size:0.875rem">1 of 7</span>
+      <button class="ui-btn-primary" data-goto="inside">Next →</button>
+    </div>
+  </nav>
+  <div class="app-body">
+    <nav class="ui-side">
+      <span class="ui-side-item active" data-goto="welcome">Welcome</span>
+      <span class="ui-side-item" data-goto="inside">What's Inside</span>
+      <span class="ui-side-item" data-goto="profile">Den Profile</span>
+      <span class="ui-side-item" data-goto="goals">Den Goals</span>
+      <span class="ui-side-item" data-goto="checklist">Insider Checklist</span>
+      <span class="ui-side-item" data-goto="challenge">First Challenge</span>
+      <span class="ui-side-item" data-goto="bonus">Welcome Bonus</span>
+    </nav>
+    <div class="app-scroll">
+      <div class="app-pad app-col" style="gap:2rem;max-width:900px">
+        <div class="app-col" style="gap:1rem">
+          <h1 class="ui-h1">Welcome to <em>The Beaver Den</em></h1>
+          <p class="ui-muted">Your first step inside the Den. A warm, exclusive community built around real life, real goals, and real surprises.</p>
+          <p class="ui-muted">The Beaver Den is a personalized membership experience designed around you — your interests, your goals, your vibe. Every month you get curated packages filled with things you'll actually use, exclusive digital drops you won't find anywhere else, and access to a community that genuinely shows up for each other. This isn't a generic subscription box. It's a membership built by a real homeschool mom who knows what it means to need something that's just for you.</p>
+        </div>
+        <div class="app-grid app-grid-2" style="gap:1.25rem">
+          <div class="ui-card app-col" style="gap:0.75rem">
+            <h3 class="ui-h3">What you get</h3>
+            <ul class="ui-muted" style="margin:0;padding-left:1.25rem;line-height:2">
+              <li>Monthly member packages</li>
+              <li>Exclusive digital drops</li>
+              <li>Community access</li>
+            </ul>
+          </div>
+          <div class="ui-card app-col" style="gap:0.75rem">
+            <h3 class="ui-h3">What makes it different</h3>
+            <ul class="ui-muted" style="margin:0;padding-left:1.25rem;line-height:2">
+              <li>Curated for YOUR vibe</li>
+              <li>Surprise elements every month</li>
+              <li>Built by a real homeschool mom</li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <button class="ui-btn-primary" style="font-size:1.1rem;padding:1rem 2rem" data-goto="inside">ENTER THE DEN →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 2: inside -->
+<div class="app-screen" id="inside">
+  <nav class="ui-nav app-between">
+    <span class="ui-brand">🦫 The Beaver Den</span>
+    <div class="app-row">
+      <button class="ui-btn-ghost" data-goto="welcome">← Back</button>
+      <span class="ui-muted" style="font-size:0.875rem">2 of 7</span>
+      <button class="ui-btn-primary" data-goto="profile">Next →</button>
+    </div>
+  </nav>
+  <div class="app-body">
+    <nav class="ui-side">
+      <span class="ui-side-item" data-goto="welcome">Welcome</span>
+      <span class="ui-side-item active" data-goto="inside">What's Inside</span>
+      <span class="ui-side-item" data-goto="profile">Den Profile</span>
+      <span class="ui-side-item" data-goto="goals">Den Goals</span>
+      <span class="ui-side-item" data-goto="checklist">Insider Checklist</span>
+      <span class="ui-side-item" data-goto="challenge">First Challenge</span>
+      <span class="ui-side-item" data-goto="bonus">Welcome Bonus</span>
+    </nav>
+    <div class="app-scroll">
+      <div class="app-pad app-col" style="gap:2rem;max-width:960px">
+        <div class="app-col" style="gap:0.5rem">
+          <span class="ui-label">MEMBER PERKS</span>
+          <h2 class="ui-h2">What's waiting for you inside</h2>
+        </div>
+        <div class="app-grid app-grid-3" style="gap:1.25rem">
+          <div class="ui-card app-col" style="gap:0.5rem">
+            <span style="font-size:2rem">📦</span>
+            <h3 class="ui-h3">Monthly Packages</h3>
+            <p class="ui-muted" style="margin:0">Curated physical or digital goodies shipped to your door (or inbox)</p>
+          </div>
+          <div class="ui-card app-col" style="gap:0.5rem">
+            <span style="font-size:2rem">⚡</span>
+            <h3 class="ui-h3">Exclusive Drops</h3>
+            <p class="ui-muted" style="margin:0">Member-only releases you won't find anywhere else</p>
+          </div>
+          <div class="ui-card app-col" style="gap:0.5rem">
+            <span style="font-size:2rem">🎯</span>
+            <h3 class="ui-h3">Den Challenges</h3>
+            <p class="ui-muted" style="margin:0">Monthly activities to keep you moving toward your goals</p>
+          </div>
+          <div class="ui-card app-col" style="gap:0.5rem">
+            <span style="font-size:2rem">💬</span>
+            <h3 class="ui-h3">Community Access</h3>
+            <p class="ui-muted" style="margin:0">A space to connect with other Den members</p>
+          </div>
+          <div class="ui-card app-col" style="gap:0.5rem">
+            <span style="font-size:2rem">🎁</span>
+            <h3 class="ui-h3">Welcome Bonus</h3>
+            <p class="ui-muted" style="margin:0">A special perk just for joining</p>
+          </div>
+          <div class="ui-card app-col" style="gap:0.5rem">
+            <span style="font-size:2rem">🔒</span>
+<h3 class="ui-h3">Membership Pricing</h3>
+      <p class="ui-muted" style="margin:0">Annual $300/yr · Quarterly $100/term · Loyalty discounts for annual members</p>
+          </div>
+        </div>
+        <div>
+          <button class="ui-btn-primary" style="font-size:1.05rem;padding:0.9rem 1.75rem" data-goto="profile">Build My Den Profile →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 3: profile -->
+<div class="app-screen" id="profile">
+  <nav class="ui-nav app-between">
+    <span class="ui-brand">🦫 The Beaver Den</span>
+    <div class="app-row">
+      <button class="ui-btn-ghost" data-goto="inside">← Back</button>
+      <span class="ui-muted" style="font-size:0.875rem">3 of 7</span>
+      <button class="ui-btn-primary" data-goto="goals">Next →</button>
+    </div>
+  </nav>
+  <div class="app-body">
+    <nav class="ui-side">
+      <span class="ui-side-item" data-goto="welcome">Welcome</span>
+      <span class="ui-side-item" data-goto="inside">What's Inside</span>
+      <span class="ui-side-item active" data-goto="profile">Den Profile</span>
+      <span class="ui-side-item" data-goto="goals">Den Goals</span>
+      <span class="ui-side-item" data-goto="checklist">Insider Checklist</span>
+      <span class="ui-side-item" data-goto="challenge">First Challenge</span>
+      <span class="ui-side-item" data-goto="bonus">Welcome Bonus</span>
+    </nav>
+    <div class="app-scroll">
+      <div class="app-pad app-col" style="gap:2rem;max-width:640px">
+        <div class="app-col" style="gap:0.5rem">
+          <span class="ui-label">PERSONALIZE YOUR EXPERIENCE</span>
+          <h2 class="ui-h2">Build Your Den Profile</h2>
+          <p class="ui-muted">Tell us about you so we can make your Den experience feel like it was made just for you.</p>
+        </div>
+        <div class="app-col" style="gap:1.25rem">
+          <div class="ui-field">
+            <label style="font-weight:600;font-size:0.9375rem">What I'm into</label>
+            <input class="ui-input" type="text" placeholder="e.g. planning, crafts, reading, fitness, budgeting..." />
+          </div>
+          <div class="ui-field">
+            <label style="font-weight:600;font-size:0.9375rem">What I'd love to receive</label>
+            <input class="ui-input" type="text" placeholder="e.g. printables, journals, snacks, stickers..." />
+          </div>
+          <div class="ui-field">
+            <label style="font-weight:600;font-size:0.9375rem">My favorite colors / styles</label>
+            <input class="ui-input" type="text" placeholder="e.g. earthy tones, minimalist, bold and colorful..." />
+          </div>
+          <div class="ui-field">
+            <label style="font-weight:600;font-size:0.9375rem">Things I want more of</label>
+            <input class="ui-input" type="text" placeholder="e.g. quiet mornings, creative time, organization..." />
+          </div>
+          <div class="ui-field">
+            <label style="font-weight:600;font-size:0.9375rem">My Beaver Den vibe</label>
+            <input class="ui-input" type="text" placeholder="e.g. cozy homebody, adventure seeker, goal crusher..." />
+          </div>
+        </div>
+        <div>
+          <button class="ui-btn-primary" style="font-size:1.05rem;padding:0.9rem 1.75rem" data-toast="Profile saved! Your Den is being personalized." data-goto="goals">Save My Profile →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- SCREEN 4: goals -->
+<div class="app-screen" id="goals">
+  <nav class="ui-nav app-between">
+    <span class="ui-brand">🦫 The Beaver Den</span>
+    <div class="app-row">
+      <button class="ui-btn-ghost" data-goto="profile">← Back</button>
+      <span class="ui-muted" style="font-size:0.875rem">4 of 7</span>
+      <button class="ui-btn-primary" data-goto="checklist">Next →</button>
+    </div>
+  </nav>
+  <div class="app-body">
+    <nav class="ui-side">
+      <span class="ui-side-item" data-goto="welcome">Welcome</span>
+      <span class="ui-side-item" data-goto="inside">What's Inside</span>
+      <span class="ui-side-item" data-goto="profile">Den Profile</span>
+      <span class="ui-side-item active" data-goto="goals">Den Goals</span>
+      <span class="ui-side-item" data-goto="checklist">Insider Checklist</span>
+      <span class="ui-side-item" data-goto="challenge">First Challenge</span>
+      <span class="ui-side-item" data-goto="bonus">Welcome Bonus</span>
+    </nav>
+    <div class="app-scroll">
+      <div class="app-pad app-col" style="gap:2rem;max-width:640px">
+        <div class="app-col" style="gap:0.5rem">
+          <span class="ui-label">YOUR DEN GOALS</span>
+          <h2 class="ui-h2">What are you working toward?</h2>
+          <p class="ui-muted">Not school goals. Life goals. The things that are just for you.</p>
+        </div>
+        <div class="app-col" style="gap:1.25rem">
+          <div class="ui-field">
+            <label style="font-weight:600;font-size:0.9375rem">Something I want to work on</label>
+            <input class="ui-input" type="text" placeholder="e.g. getting more sleep, staying consistent..." />
+          </div>
+          <div class="ui-field">
+            <label style="font-weight:600;font-size:0.9375rem">Something I want to try</label>
+            <input class="ui-input" type="text" placeholder="e.g. a new hobby, a new routine, a new recipe..." />
+          </div>
+          <div class="ui-field">
+            <label style="font-weight:600;font-size:0.9375rem">Something I want to save for</label>
+            <input class="ui-input" type="text" placeholder="e.g. a trip, a tool, a treat for myself..." />
+          </div>
+          <div class="ui-field">
+            <label style="font-weight:600;font-size:0.9375rem">Something I want to improve</label>
+            <input class="ui-input" type="text" placeholder="e.g. my mornings, my focus, my confidence..." />
+          </div>
+          <div class="ui-field">
+            <label style="font-weight:600;font-size:0.9375rem">One thing I'm doing just for me</label>
+            <input class="ui-input" type="text" placeholder="e.g. reading 20 minutes a day, journaling..." />
+          </div>
+        </div>
+        <div>
+          <button class="ui-btn-primary" style="font-size:1.05rem;padding:0.9rem 1.75rem" data-toast="Goals saved! You're already ahead." data-goto="checklist">Set My Goals →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 5: checklist -->
+<div class="app-screen" id="checklist">
+  <nav class="ui-nav app-between">
+    <span class="ui-brand">🦫 The Beaver Den</span>
+    <div class="app-row">
+      <button class="ui-btn-ghost" data-goto="goals">← Back</button>
+      <span class="ui-muted" style="font-size:0.875rem">5 of 7</span>
+      <button class="ui-btn-primary" data-goto="challenge">Next →</button>
+    </div>
+  </nav>
+  <div class="app-body">
+    <nav class="ui-side">
+      <span class="ui-side-item" data-goto="welcome">Welcome</span>
+      <span class="ui-side-item" data-goto="inside">What's Inside</span>
+      <span class="ui-side-item" data-goto="profile">Den Profile</span>
+      <span class="ui-side-item" data-goto="goals">Den Goals</span>
+      <span class="ui-side-item active" data-goto="checklist">Insider Checklist</span>
+      <span class="ui-side-item" data-goto="challenge">First Challenge</span>
+      <span class="ui-side-item" data-goto="bonus">Welcome Bonus</span>
+    </nav>
+    <div class="app-scroll">
+      <div class="app-pad app-col" style="gap:2rem;max-width:760px">
+        <div class="app-col" style="gap:0.5rem">
+          <span class="ui-label">YOU'RE ALMOST IN</span>
+          <h2 class="ui-h2">The Insider Checklist</h2>
+          <p class="ui-muted">Complete these steps to unlock your full Den experience.</p>
+        </div>
+        <div class="ui-panel">
+          <div class="ui-list">
+            <div class="ui-list-item" data-toast="Checked! Keep going.">
+              <span class="ui-avatar">☐</span>
+              <div class="app-col" style="gap:0.15rem">
+                <h3 class="ui-h3">Join the email list</h3>
+                <p class="ui-muted" style="margin:0;font-size:0.875rem">Be first to know about drops, challenges, and member news</p>
+              </div>
+            </div>
+            <div class="ui-list-item" data-toast="Checked! Keep going.">
+              <span class="ui-avatar">☐</span>
+              <div class="app-col" style="gap:0.15rem">
+                <h3 class="ui-h3">Claim your starter pack</h3>
+                <p class="ui-muted" style="margin:0;font-size:0.875rem">Your free welcome resources are waiting</p>
+              </div>
+            </div>
+            <div class="ui-list-item" data-toast="Checked! Keep going.">
+              <span class="ui-avatar">☐</span>
+              <div class="app-col" style="gap:0.15rem">
+<h3 class="ui-h3">Choose your membership</h3>
+        <p class="ui-muted" style="margin:0;font-size:0.875rem">Annual $300/yr or Quarterly $100/term</p>
+              </div>
+            </div>
+            <div class="ui-list-item" data-toast="Checked! Keep going.">
+              <span class="ui-avatar">☐</span>
+              <div class="app-col" style="gap:0.15rem">
+                <h3 class="ui-h3">Follow Beaver Den updates</h3>
+                <p class="ui-muted" style="margin:0;font-size:0.875rem">Stay in the loop on what's coming</p>
+              </div>
+            </div>
+            <div class="ui-list-item" data-toast="Checked! Keep going.">
+              <span class="ui-avatar">☐</span>
+              <div class="app-col" style="gap:0.15rem">
+                <h3 class="ui-h3">Watch for member-only drops</h3>
+                <p class="ui-muted" style="margin:0;font-size:0.875rem">Exclusive releases just for Den members</p>
+              </div>
+            </div>
+            <div class="ui-list-item" data-toast="Checked! Keep going.">
+              <span class="ui-avatar">☐</span>
+              <div class="app-col" style="gap:0.15rem">
+                <h3 class="ui-h3">Open your first Beaver Den package</h3>
+                <p class="ui-muted" style="margin:0;font-size:0.875rem">The best part is always the unboxing</p>
+              </div>
+            </div>
+            <div class="ui-list-item" data-toast="Checked! Keep going.">
+              <span class="ui-avatar">☐</span>
+              <div class="app-col" style="gap:0.15rem">
+                <h3 class="ui-h3">Redeem your welcome perk</h3>
+                <p class="ui-muted" style="margin:0;font-size:0.875rem">Your new-member bonus is ready to claim</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <button class="ui-btn-primary" style="font-size:1.05rem;padding:0.9rem 1.75rem" data-goto="challenge">Take My First Challenge →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- SCREEN 6: challenge -->
+<div class="app-screen" id="challenge">
+  <nav class="ui-nav app-between">
+    <span class="ui-brand">🦫 The Beaver Den</span>
+    <div class="app-row">
+      <button class="ui-btn-ghost" data-goto="checklist">← Back</button>
+      <span class="ui-muted" style="font-size:0.875rem">6 of 7</span>
+      <button class="ui-btn-primary" data-goto="bonus">Next →</button>
+    </div>
+  </nav>
+  <div class="app-body">
+    <nav class="ui-side">
+      <span class="ui-side-item" data-goto="welcome">Welcome</span>
+      <span class="ui-side-item" data-goto="inside">What's Inside</span>
+      <span class="ui-side-item" data-goto="profile">Den Profile</span>
+      <span class="ui-side-item" data-goto="goals">Den Goals</span>
+      <span class="ui-side-item" data-goto="checklist">Insider Checklist</span>
+      <span class="ui-side-item active" data-goto="challenge">First Challenge</span>
+      <span class="ui-side-item" data-goto="bonus">Welcome Bonus</span>
+    </nav>
+    <div class="app-scroll">
+      <div class="app-pad app-col" style="gap:2rem;max-width:800px">
+        <div class="app-col" style="gap:0.5rem">
+          <span class="ui-label">YOUR FIRST CHALLENGE</span>
+          <h2 class="ui-h2">The 5-Minute Den Reset</h2>
+          <p class="ui-muted">One small action. Right now. No prep needed.</p>
+        </div>
+        <div class="ui-card app-col" style="gap:0.75rem">
+          <p style="margin:0;font-size:1.05rem;line-height:1.7">Grab a notebook (or your phone) and write down 3 things: one thing you're proud of this week, one thing you want to let go of, and one thing you're looking forward to. That's it. You just did something just for you.</p>
+        </div>
+        <div class="app-grid app-grid-2" style="gap:1.25rem">
+          <div class="ui-card app-col" style="gap:0.5rem">
+            <h3 class="ui-h3">Why this challenge?</h3>
+            <p class="ui-muted" style="margin:0">Small wins build momentum. The Den is about showing up for yourself in tiny, consistent ways.</p>
+          </div>
+          <div class="ui-card app-col" style="gap:0.5rem">
+            <h3 class="ui-h3">What's next?</h3>
+            <p class="ui-muted" style="margin:0">Complete this and unlock your Welcome Bonus — a real perk waiting for you on the next page.</p>
+          </div>
+        </div>
+        <div>
+          <button class="ui-btn-primary" style="font-size:1.05rem;padding:0.9rem 1.75rem" data-toast="Challenge complete! Your bonus is unlocked." data-goto="bonus">I Did It — Claim My Bonus →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 7: bonus -->
+<div class="app-screen" id="bonus">
+  <nav class="ui-nav app-between">
+    <span class="ui-brand">🦫 The Beaver Den</span>
+    <div class="app-row">
+      <button class="ui-btn-ghost" data-goto="challenge">← Back</button>
+      <span class="ui-muted" style="font-size:0.875rem">7 of 7</span>
+    </div>
+  </nav>
+  <div class="app-body">
+    <nav class="ui-side">
+      <span class="ui-side-item" data-goto="welcome">Welcome</span>
+      <span class="ui-side-item" data-goto="inside">What's Inside</span>
+      <span class="ui-side-item" data-goto="profile">Den Profile</span>
+      <span class="ui-side-item" data-goto="goals">Den Goals</span>
+      <span class="ui-side-item" data-goto="checklist">Insider Checklist</span>
+      <span class="ui-side-item" data-goto="challenge">First Challenge</span>
+      <span class="ui-side-item active" data-goto="bonus">Welcome Bonus</span>
+    </nav>
+    <div class="app-scroll">
+      <div class="app-pad app-col" style="gap:2rem;max-width:860px">
+        <div class="app-col" style="gap:0.5rem">
+          <span class="ui-label">YOU'RE IN</span>
+          <h2 class="ui-h2">Your Welcome Bonus is Ready</h2>
+          <p class="ui-muted">You made it through the Welcome Kit. Here's what you've unlocked as a new Den member.</p>
+        </div>
+        <div class="ui-card app-col" style="gap:0.75rem;border-color:var(--accent);background:var(--accent-soft);text-align:center;align-items:center">
+          <div class="ui-kpi">
+            <span class="ui-kpi-value">$5 OFF</span>
+            <span class="ui-kpi-label">your first package</span>
+          </div>
+          <p class="ui-muted" style="margin:0">Use code <strong>WELCOMEDEN</strong> at checkout. Annual members only. No expiration.</p>
+        </div>
+        <div class="app-grid app-grid-3" style="gap:1.25rem">
+          <div class="ui-card app-col" style="gap:0.5rem">
+            <span style="font-size:2rem">🎁</span>
+            <h3 class="ui-h3">Free Bonus Item</h3>
+            <p class="ui-muted" style="margin:0">Added automatically to your first package</p>
+          </div>
+          <div class="ui-card app-col" style="gap:0.5rem">
+            <span style="font-size:2rem">📥</span>
+            <h3 class="ui-h3">Members-Only Download</h3>
+            <p class="ui-muted" style="margin:0">Unlock your first exclusive digital drop</p>
+          </div>
+          <div class="ui-card app-col" style="gap:0.5rem">
+            <span style="font-size:2rem">🔒</span>
+<h3 class="ui-h3">Annual: $300/year · Quarterly: $100/term</h3>
+      <p class="ui-muted" style="margin:0">Annual members earn loyalty discounts every year: 5% off yr 2, 10% yr 3, 15% yr 4, 20% yr 5 and growing</p>
+          </div>
+        </div>
+        <div class="app-col" style="gap:0.75rem;align-items:flex-start">
+          <button class="ui-btn-primary" style="font-size:1.1rem;padding:1rem 2rem" data-toast="Welcome to the Den! We're so glad you're here.">ENTER THE DEN →</button>
+          <button class="ui-btn-ghost" data-goto="inside">Explore membership options</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!--/screens-->
+      <!--/modals-->
+      <div class="app-toast" data-toast-host></div>
+    </div>
+  </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var frame = document.querySelector('.app-frame');
+      var screens = [].slice.call(document.querySelectorAll('.app-screen'));
+      var toast = document.querySelector('[data-toast-host]');
+      var toastTimer;
+      function fit() {
+        var pad = 48;
+        frame.style.setProperty('--app-scale', Math.min(1, (window.innerWidth - pad) / frame.offsetWidth, (window.innerHeight - pad) / frame.offsetHeight));
+      }
+      function show(id) {
+        var target = (id && document.getElementById(id)) || screens[0];
+        if (!target) return;
+        screens.forEach(function (s) { s.classList.toggle('active', s === target); });
+        target.querySelectorAll('.app-scroll').forEach(function (s) { s.scrollTop = 0; });
+        document.querySelectorAll('[data-goto]').forEach(function (link) { link.classList.toggle('active', link.getAttribute('data-goto') === target.id); });
+        closeModals();
+      }
+      function closeModals() { document.querySelectorAll('.app-modal.open').forEach(function (m) { m.classList.remove('open'); }); }
+      document.addEventListener('click', function (e) {
+        var goto = e.target.closest('[data-goto]');
+        if (goto) { e.preventDefault(); show(goto.getAttribute('data-goto')); return; }
+        var opener = e.target.closest('[data-open-modal]');
+        if (opener) { e.preventDefault(); var modal = document.getElementById(opener.getAttribute('data-open-modal')); if (modal) modal.classList.add('open'); return; }
+        if (e.target.closest('[data-close-modal]') || e.target.classList.contains('app-modal')) { e.preventDefault(); closeModals(); return; }
+        var tab = e.target.closest('[data-tab]');
+        if (tab) { e.preventDefault(); var name = tab.getAttribute('data-tab'); var strip = tab.closest('[data-tabs]') || document; var panelScope = strip.querySelector('[data-tab-panel]') ? strip : tab.closest('.app-screen') || document; strip.querySelectorAll('[data-tab]').forEach(function (t) { t.classList.toggle('active', t === tab); }); panelScope.querySelectorAll('[data-tab-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-tab-panel') !== name; }); return; }
+        var toaster = e.target.closest('[data-toast]');
+        if (toaster) { e.preventDefault(); toast.textContent = toaster.getAttribute('data-toast'); toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 2200); }
+      });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModals(); });
+      document.querySelectorAll('[data-tabs]').forEach(function (group) { var first = group.querySelector('[data-tab]'); if (first) first.click(); });
+      window.addEventListener('resize', fit);
+      fit();
+      show(location.hash ? location.hash.slice(1) : null);
+    });
+  </script>
+</body>
+</html>
